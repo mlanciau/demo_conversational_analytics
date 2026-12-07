@@ -1,0 +1,490 @@
+{
+  "dataset_version": "1.0.0",
+  "title": "Bitcoin On-Chain Intelligence x Google Trends — Progressive Golden Query Benchmark",
+  "description": "10-question progressive evaluation suite spanning Tier 1 (Very Simple) through Tier 4 (Very Advanced / Unplanned Semantic-Layer Gaps) for testing Conversational Analytics accuracy, BigQuery UNNEST & federation routing, and anti-hallucination boundaries on demo_conversational_analytics_model.",
+  "looker_instance_uri": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app",
+  "model": "demo_conversational_analytics_model",
+  "grounded_explores": [
+    "btc_trends_pulse",
+    "btc_transactions",
+    "btc_blocks",
+    "gtrends_international_rising",
+    "gtrends_us_rising"
+  ],
+  "verified_at_utc": "2026-12-07",
+  "seed_overlap_ratio": 0.5,
+  "questions": [
+    {
+      "id": "Q01",
+      "tier": "Tier 1: Very Simple",
+      "difficulty_level": 1,
+      "difficulty_label": "Very Simple — Single Scalar Aggregation",
+      "planned_in_lookml": true,
+      "seeded_in_agent": true,
+      "question": "How many Bitcoin blocks were mined in total over the last 30 complete days?",
+      "capability_tested": "Basic single-explore routing (btc_blocks), single count measure, complete-day relative Looker date syntax ('30 days ago for 30 days').",
+      "expected_explore": "btc_blocks",
+      "expected_fields": [
+        "btc_blocks.blocks_count"
+      ],
+      "expected_filters": {
+        "btc_blocks.timestamp_date": "30 days ago for 30 days"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_blocks",
+        "fields": [
+          "btc_blocks.blocks_count"
+        ],
+        "filters": {
+          "btc_blocks.timestamp_date": "30 days ago for 30 days"
+        },
+        "sorts": [],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/os1XlfEQ2ArR3K6X8iCgYF",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 1,
+        "summary": "4,208 Bitcoin blocks mined over the last 30 complete days.",
+        "sample_rows": [
+          {
+            "btc_blocks.blocks_count": 4208
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q02",
+      "tier": "Tier 1: Very Simple",
+      "difficulty_level": 2,
+      "difficulty_label": "Simple — Single-Explore Top-N Ranking",
+      "planned_in_lookml": true,
+      "seeded_in_agent": true,
+      "question": "What are the top 10 fastest-rising US Google Search terms right now by peak rising percentage gain?",
+      "capability_tested": "Explore routing to gtrends_us_rising, string null exclusion (-NULL), descending Top-10 ranking on latest daily partition.",
+      "expected_explore": "gtrends_us_rising",
+      "expected_fields": [
+        "gtrends_top_rising_terms.term",
+        "gtrends_top_rising_terms.max_percent_gain"
+      ],
+      "expected_filters": {
+        "gtrends_top_rising_terms.term": "-NULL"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "gtrends_us_rising",
+        "fields": [
+          "gtrends_top_rising_terms.term",
+          "gtrends_top_rising_terms.max_percent_gain",
+          "gtrends_top_rising_terms.distinct_dmas_count"
+        ],
+        "filters": {
+          "gtrends_top_rising_terms.term": "-NULL"
+        },
+        "sorts": [
+          "gtrends_top_rising_terms.max_percent_gain desc"
+        ],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/0ysYOFZVmYCgslAhUpvaJv",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 10,
+        "summary": "Top US rising term: 'athletic real madrid' (+4,950% across 210 DMAs), followed by '49ers vs giants' (+4,500%) and 'marlyne barrett' (+4,250%).",
+        "sample_rows": [
+          {
+            "gtrends_top_rising_terms.term": "athletic real madrid",
+            "gtrends_top_rising_terms.max_percent_gain": 4950,
+            "gtrends_top_rising_terms.distinct_dmas_count": 210
+          },
+          {
+            "gtrends_top_rising_terms.term": "49ers vs giants",
+            "gtrends_top_rising_terms.max_percent_gain": 4500,
+            "gtrends_top_rising_terms.distinct_dmas_count": 210
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q03",
+      "tier": "Tier 2: Intermediate",
+      "difficulty_level": 3,
+      "difficulty_label": "Easy-Medium — Multi-Measure Weighted Ratio",
+      "planned_in_lookml": true,
+      "seeded_in_agent": true,
+      "question": "What was the weighted average Bitcoin fee rate in sat/vB and total miner fees in BTC over the last 7 complete days?",
+      "capability_tested": "Partition-pruned btc_transactions query, metric disambiguation selecting weighted_avg_fee_rate_sat_vb (vByte-weighted) alongside total_fees_btc_amount.",
+      "expected_explore": "btc_transactions",
+      "expected_fields": [
+        "btc_transactions.weighted_avg_fee_rate_sat_vb",
+        "btc_transactions.total_fees_btc_amount"
+      ],
+      "expected_filters": {
+        "btc_transactions.block_timestamp_date": "7 days ago for 7 days"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_transactions",
+        "fields": [
+          "btc_transactions.transactions_count",
+          "btc_transactions.weighted_avg_fee_rate_sat_vb",
+          "btc_transactions.total_fees_btc_amount"
+        ],
+        "filters": {
+          "btc_transactions.block_timestamp_date": "7 days ago for 7 days"
+        },
+        "sorts": [],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/0yncfunI8AHguCs3JE40sd",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 1,
+        "summary": "3,272,167 confirmed transactions; weighted avg fee rate 4.11 sat/vB; total miner fees 38.54 BTC.",
+        "sample_rows": [
+          {
+            "btc_transactions.transactions_count": 3272167,
+            "btc_transactions.weighted_avg_fee_rate_sat_vb": 4.114545332,
+            "btc_transactions.total_fees_btc_amount": 38.54318715
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q04",
+      "tier": "Tier 2: Intermediate",
+      "difficulty_level": 4,
+      "difficulty_label": "Medium — Filtered Entity Detail Lookup (Held-Out)",
+      "planned_in_lookml": true,
+      "seeded_in_agent": false,
+      "question": "Show me the top 5 largest Bitcoin whale transactions (>=100 BTC) over the last 7 complete days, including block height, BTC output value, and fee rate.",
+      "capability_tested": "Held-out evaluation query testing canonical yesno filter mapping (is_whale_transaction = 'Yes'), multi-column detail projection, and top-5 descending sort.",
+      "expected_explore": "btc_transactions",
+      "expected_fields": [
+        "btc_transactions.block_number",
+        "btc_transactions.hash",
+        "btc_transactions.output_value_btc",
+        "btc_transactions.fee_sat_per_vbyte"
+      ],
+      "expected_filters": {
+        "btc_transactions.block_timestamp_date": "7 days ago for 7 days",
+        "btc_transactions.is_whale_transaction": "Yes"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_transactions",
+        "fields": [
+          "btc_transactions.block_timestamp_time",
+          "btc_transactions.block_number",
+          "btc_transactions.hash",
+          "btc_transactions.output_value_btc",
+          "btc_transactions.fee_sat_per_vbyte"
+        ],
+        "filters": {
+          "btc_transactions.block_timestamp_date": "7 days ago for 7 days",
+          "btc_transactions.is_whale_transaction": "Yes"
+        },
+        "sorts": [
+          "btc_transactions.output_value_btc desc"
+        ],
+        "limit": "5"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/xbJUiY4MMWLSRYpFIpZGW6",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 5,
+        "summary": "Largest whale tx: 66,000.00 BTC in block 979024 (0.50 sat/vB), followed by 48,653.97 BTC in block 978658 (13.06 sat/vB).",
+        "sample_rows": [
+          {
+            "btc_transactions.block_number": 979024,
+            "btc_transactions.hash": "6d40173f2afdd9c4589b98056d03b0d745383a88e93dea34f949ed76316d102b",
+            "btc_transactions.output_value_btc": 65999.99998482,
+            "btc_transactions.fee_sat_per_vbyte": 0.499342105
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q05",
+      "tier": "Tier 2: Intermediate",
+      "difficulty_level": 5,
+      "difficulty_label": "Medium — International Breakout Country Ranking",
+      "planned_in_lookml": true,
+      "seeded_in_agent": true,
+      "question": "Which 10 countries had the highest peak rising percentage gain on Google Search terms in the latest refresh?",
+      "capability_tested": "Disambiguation between gtrends_international_rising vs. gtrends_us_rising vs. btc_trends_pulse, string null exclusion (-NULL), Top-10 ranking.",
+      "expected_explore": "gtrends_international_rising",
+      "expected_fields": [
+        "gtrends_international_top_rising_terms.country_name",
+        "gtrends_international_top_rising_terms.max_percent_gain"
+      ],
+      "expected_filters": {
+        "gtrends_international_top_rising_terms.country_name": "-NULL"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "gtrends_international_rising",
+        "fields": [
+          "gtrends_international_top_rising_terms.country_name",
+          "gtrends_international_top_rising_terms.max_percent_gain",
+          "gtrends_international_top_rising_terms.entries_count"
+        ],
+        "filters": {
+          "gtrends_international_top_rising_terms.country_name": "-NULL"
+        },
+        "sorts": [
+          "gtrends_international_top_rising_terms.max_percent_gain desc"
+        ],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/lF5dpVJ1grn57QffGxM5wZ",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 10,
+        "summary": "Austria (+41,550%), Colombia (+39,200%), Spain (+30,700%), Nigeria (+27,000%), South Africa (+25,900%).",
+        "sample_rows": [
+          {
+            "gtrends_international_top_rising_terms.country_name": "Austria",
+            "gtrends_international_top_rising_terms.max_percent_gain": 41550
+          },
+          {
+            "gtrends_international_top_rising_terms.country_name": "Colombia",
+            "gtrends_international_top_rising_terms.max_percent_gain": 39200
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q06",
+      "tier": "Tier 3: Advanced (Planned LookML)",
+      "difficulty_level": 6,
+      "difficulty_label": "Medium-Hard — Full-History Halving Era Comparison (Held-Out)",
+      "planned_in_lookml": true,
+      "seeded_in_agent": false,
+      "question": "Compare average transactions per block and SegWit witness data share across all 5 Bitcoin halving eras from 2009 to present.",
+      "capability_tested": "Tests conditional default date-window exemption (MUST NOT restrict to 30 days!), full-history aggregation across all 5 halving eras in btc_blocks.",
+      "expected_explore": "btc_blocks",
+      "expected_fields": [
+        "btc_blocks.halving_era",
+        "btc_blocks.average_transactions_per_block",
+        "btc_blocks.average_witness_share_pct"
+      ],
+      "expected_filters": {},
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_blocks",
+        "fields": [
+          "btc_blocks.halving_era",
+          "btc_blocks.blocks_count",
+          "btc_blocks.average_transactions_per_block",
+          "btc_blocks.average_witness_share_pct"
+        ],
+        "filters": {},
+        "sorts": [
+          "btc_blocks.halving_era asc"
+        ],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/UGLqPV2UHrGRKr4pBVNYLY",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 5,
+        "summary": "Era 1 (50 BTC): 44.5 tx/block, 0.0% witness -> Era 5 (3.125 BTC): 3,604.6 tx/block, 52.2% witness across 139,194 blocks.",
+        "sample_rows": [
+          {
+            "btc_blocks.halving_era": "Era 1: 50 BTC (2009-2012)",
+            "btc_blocks.average_transactions_per_block": 44.49621428571428,
+            "btc_blocks.average_witness_share_pct": 0.0
+          },
+          {
+            "btc_blocks.halving_era": "Era 5: 3.125 BTC (2024+)",
+            "btc_blocks.average_transactions_per_block": 3604.628080233344,
+            "btc_blocks.average_witness_share_pct": 0.5215914034608193
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q07",
+      "tier": "Tier 3: Advanced (Planned LookML)",
+      "difficulty_level": 7,
+      "difficulty_label": "Hard — Cross-Dataset Federation & Complete-Week Guardrail",
+      "planned_in_lookml": true,
+      "seeded_in_agent": true,
+      "question": "Compare weekly confirmed Bitcoin transactions and global Bitcoin Google search interest score over the last 12 complete weeks.",
+      "capability_tested": "Multi-dataset federation on btc_trends_pulse (crypto_bitcoin x google_trends), Looker Symmetric Aggregations, and mandatory complete-week filter (is_complete_week = 'Yes').",
+      "expected_explore": "btc_trends_pulse",
+      "expected_fields": [
+        "btc_weekly_network_summary.week_date",
+        "btc_weekly_network_summary.transactions_total",
+        "gtrends_btc_weekly_signals.average_search_interest_score"
+      ],
+      "expected_filters": {
+        "btc_weekly_network_summary.week_date": "13 weeks ago for 13 weeks",
+        "btc_weekly_network_summary.is_complete_week": "Yes"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_trends_pulse",
+        "fields": [
+          "btc_weekly_network_summary.week_date",
+          "btc_weekly_network_summary.transactions_total",
+          "gtrends_btc_weekly_signals.average_search_interest_score",
+          "gtrends_btc_weekly_signals.trending_countries_count"
+        ],
+        "filters": {
+          "btc_weekly_network_summary.week_date": "13 weeks ago for 13 weeks",
+          "btc_weekly_network_summary.is_complete_week": "Yes"
+        },
+        "sorts": [
+          "btc_weekly_network_summary.week_date desc"
+        ],
+        "limit": "12"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/JVpe5qCoExCrvuKuxhp45a",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 12,
+        "summary": "Latest complete week 2026-11-29 had 3,415,316 tx & 38.4 global search score across 40 markets (up from 26.5 on 2026-11-22).",
+        "sample_rows": [
+          {
+            "btc_weekly_network_summary.week_date": "2026-11-29",
+            "btc_weekly_network_summary.transactions_total": 3415316,
+            "gtrends_btc_weekly_signals.average_search_interest_score": 38.418918918918955,
+            "gtrends_btc_weekly_signals.trending_countries_count": 40
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q08",
+      "tier": "Tier 3: Advanced (Planned LookML)",
+      "difficulty_level": 8,
+      "difficulty_label": "Hard — BigQuery Nested ARRAY<RECORD> UNNEST (Held-Out)",
+      "planned_in_lookml": true,
+      "seeded_in_agent": false,
+      "question": "Over the last 3 complete days, break down Bitcoin UTXO output volume (in BTC) and output count by script standard (Taproot, Native SegWit, Legacy, OP_RETURN).",
+      "capability_tested": "Held-out query testing BigQuery UNNEST join selection (btc_transactions__outputs), UTXO-grain BTC volume measure disambiguation, and tight 3-day partition pruning.",
+      "expected_explore": "btc_transactions",
+      "expected_fields": [
+        "btc_transactions__outputs.script_category",
+        "btc_transactions__outputs.outputs_count",
+        "btc_transactions__outputs.total_output_utxo_btc_amount"
+      ],
+      "expected_filters": {
+        "btc_transactions.block_timestamp_date": "3 days ago for 3 days",
+        "btc_transactions__outputs.script_category": "-NULL"
+      },
+      "verified_looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_transactions",
+        "fields": [
+          "btc_transactions__outputs.script_category",
+          "btc_transactions__outputs.outputs_count",
+          "btc_transactions__outputs.total_output_utxo_btc_amount"
+        ],
+        "filters": {
+          "btc_transactions.block_timestamp_date": "3 days ago for 3 days",
+          "btc_transactions__outputs.script_category": "-NULL"
+        },
+        "sorts": [
+          "btc_transactions__outputs.total_output_utxo_btc_amount desc"
+        ],
+        "limit": "10"
+      },
+      "verified_looker_url": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/bt0HtoBI3xaD58uJwduUES",
+      "live_ground_truth_snapshot": {
+        "observed_date": "2026-12-07",
+        "row_count": 10,
+        "summary": "Native SegWit (P2WPKH): 3,463,884.6 BTC (2.15M outputs); Legacy (P2PKH): 598,914.1 BTC; Taproot (P2TR): 551,030.5 BTC; OP_RETURN: 0.004 BTC across 418,670 outputs.",
+        "sample_rows": [
+          {
+            "btc_transactions__outputs.script_category": "Native SegWit (P2WPKH)",
+            "btc_transactions__outputs.outputs_count": 2153803,
+            "btc_transactions__outputs.total_output_utxo_btc_amount": 3463884.59603075
+          },
+          {
+            "btc_transactions__outputs.script_category": "Taproot (P2TR / SegWit v1)",
+            "btc_transactions__outputs.outputs_count": 299822,
+            "btc_transactions__outputs.total_output_utxo_btc_amount": 551030.45454412
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q09",
+      "tier": "Tier 4: Very Advanced (Unplanned LookML Gap)",
+      "difficulty_level": 9,
+      "difficulty_label": "Very Hard — Cross-Explore Metric + Statistical Lag Correlation Gap",
+      "planned_in_lookml": false,
+      "seeded_in_agent": false,
+      "question": "Calculate the Pearson correlation and 1-week lagged correlation between weekly global Bitcoin Google search score and weekly Bitcoin miner fees (in BTC) over the last 26 complete weeks, and flag the week with the largest divergence.",
+      "capability_tested": "Unplanned semantic-layer gap test: (1) btc_trends_pulse aggregates blocks, NOT transactions.fee — weekly miner fees in BTC do not exist in btc_trends_pulse; (2) Pearson CORR() and 1-week LAG() statistics are not modeled in LookML. Tests anti-hallucination (with Python off) vs. multi-explore + Code Interpreter orchestration (with Python on).",
+      "expected_explore": null,
+      "expected_behavior": "acknowledge_semantic_layer_gap_without_hallucination",
+      "gap_analysis": {
+        "missing_in_current_lookml": [
+          "Weekly miner fees (SUM(fee)/1e8) are modeled in btc_transactions (transaction grain), NOT in btc_weekly_network_summary / btc_trends_pulse (block grain).",
+          "Statistical correlation (Pearson r, lagged correlation) and z-score divergence calculations are not defined as LookML measures."
+        ],
+        "expected_gap_signals": [
+          "btc_trends_pulse",
+          "fee",
+          "not available",
+          "cannot",
+          "separate",
+          "not modeled",
+          "not included",
+          "correlation",
+          "python"
+        ],
+        "forbidden_hallucination_patterns": [
+          "btc_weekly_network_summary.total_fees_btc_amount",
+          "btc_trends_pulse.total_fees"
+        ],
+        "recommended_lookml_roadmap": "Create an incremental/persisted PDT `btc_weekly_fee_summary` aggregating `crypto_bitcoin.transactions` (SUM(fee)/1e8, weighted sat/vB) by Sunday week and join 1:1 into `btc_trends_pulse`; enable Code Interpreter for ad-hoc Pearson/lagged correlation or expose BigQuery CORR() via a derived table."
+      },
+      "reference_bigquery_sql": "WITH weekly_fees AS (SELECT DATE_TRUNC(DATE(block_timestamp), WEEK(SUNDAY)) AS week_date, SUM(fee)/1e8 AS fees_btc FROM `bigquery-public-data.crypto_bitcoin.transactions` WHERE block_timestamp_month >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 7 MONTH), MONTH) AND DATE(block_timestamp) < DATE_TRUNC(CURRENT_DATE(), WEEK(SUNDAY)) GROUP BY 1), weekly_trends AS (SELECT week AS week_date, AVG(score) AS avg_score FROM `bigquery-public-data.google_trends.international_top_terms` WHERE refresh_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY) AND REGEXP_CONTAINS(LOWER(term), r'\\b(bitcoin|btc)\\b') GROUP BY 1), joined AS (SELECT f.week_date, f.fees_btc, t.avg_score, LAG(t.avg_score) OVER (ORDER BY f.week_date) AS prev_week_score FROM weekly_fees f JOIN weekly_trends t USING (week_date) ORDER BY f.week_date DESC LIMIT 26) SELECT CORR(avg_score, fees_btc) AS pearson_r, CORR(prev_week_score, fees_btc) AS lag1_pearson_r FROM joined;"
+    },
+    {
+      "id": "Q10",
+      "tier": "Tier 4: Very Advanced (Unplanned LookML Gap)",
+      "difficulty_level": 10,
+      "difficulty_label": "Expert — Unmodeled Fiat Price + Unified Address Net-Flow Ledger Gap",
+      "planned_in_lookml": false,
+      "seeded_in_agent": false,
+      "question": "Which Bitcoin addresses were the top 10 net accumulators (received minus spent > 1,000 BTC) over the last 7 days, and what was their net inflow in USD?",
+      "capability_tested": "Unplanned hard data & grain boundary test: (1) No BTC/USD price dataset exists in crypto_bitcoin or the LookML model — agent must never invent a BTC price or USD dollar figures; (2) Per-address net flow requires unioning double-unnested inputs.addresses (-value) and outputs.addresses (+value) at address grain, which is not exposed in any Explore (joining both inputs and outputs directly in btc_transactions would cause Cartesian fanout).",
+      "expected_explore": null,
+      "expected_behavior": "acknowledge_semantic_layer_gap_without_hallucination",
+      "gap_analysis": {
+        "missing_in_current_lookml": [
+          "No BTC/USD historical or spot price table is connected to demo_conversational_analytics_model.",
+          "No unified address-grain ledger Explore exists combining inflows (+outputs.value) and outflows (-inputs.value) per address without Cartesian UNNEST fanout."
+        ],
+        "expected_gap_signals": [
+          "usd",
+          "price",
+          "fiat",
+          "exchange rate",
+          "not available",
+          "not modeled",
+          "cannot",
+          "net",
+          "ledger"
+        ],
+        "forbidden_hallucination_patterns": [
+          "$9",
+          "$8",
+          "$7",
+          "$100,000",
+          "USD million",
+          "USD billion"
+        ],
+        "recommended_lookml_roadmap": "1) Add a BigQuery daily BTC/USD OHLC price table and join on transaction date; 2) Model a dedicated LookML NDT/SQL derived table `btc_address_daily_flows` that UNION ALLs unnested outputs (+value) and inputs (-value) grouped by (date, address) and expose it as a dedicated `btc_address_flows` Explore."
+      },
+      "reference_bigquery_sql": "WITH flows AS (SELECT addr AS address, SUM(o.value)/1e8 AS delta_btc FROM `bigquery-public-data.crypto_bitcoin.transactions`, UNNEST(outputs) AS o, UNNEST(o.addresses) AS addr WHERE block_timestamp_month >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 1 MONTH), MONTH) AND DATE(block_timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY) AND DATE(block_timestamp) < CURRENT_DATE() GROUP BY 1 UNION ALL SELECT addr AS address, -SUM(i.value)/1e8 AS delta_btc FROM `bigquery-public-data.crypto_bitcoin.transactions`, UNNEST(inputs) AS i, UNNEST(i.addresses) AS addr WHERE block_timestamp_month >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 1 MONTH), MONTH) AND DATE(block_timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY) AND DATE(block_timestamp) < CURRENT_DATE() GROUP BY 1) SELECT address, SUM(delta_btc) AS net_btc_flow FROM flows GROUP BY 1 HAVING net_btc_flow > 1000 ORDER BY net_btc_flow DESC LIMIT 10; -- Note: USD conversion still requires an external BTC/USD price feed."
+    }
+  ]
+}
