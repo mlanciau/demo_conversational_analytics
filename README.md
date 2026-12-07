@@ -1,6 +1,6 @@
 # Bitcoin On-Chain Intelligence × Google Trends (Looker + BigQuery Demo)
 
-An enterprise-grade LookML semantic layer and multi-tabbed executive dashboard combining **two live Google BigQuery Public Datasets**:
+An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, and interactive full-bleed **Looker Data App** combining **two live Google BigQuery Public Datasets**:
 
 1. **`bigquery-public-data.crypto_bitcoin`** (`blocks`, `transactions`, and nested `ARRAY<RECORD>` `inputs`, `outputs`, `addresses`)
 2. **`bigquery-public-data.google_trends`** (`international_top_terms`, `international_top_rising_terms`, `top_terms`, `top_rising_terms`)
@@ -58,7 +58,19 @@ This project follows Looker Architect enterprise modeling standards:
 
 ---
 
-## Dashboard Overview (`bitcoin_onchain_trends_demo`)
+## Interactive Looker Data App (`Bitcoin Intelligence Command Center`)
+
+In addition to the native 4-tab LookML dashboard (Dashboard ID `25`), this demo includes a full-bleed **Looker Data App** (Dashboard ID `26`, inline extension `db::004edb6b-4134-44f2-b35b-9c8a6770c08c`, built on Looker Data Apps Toolkit `1.3.0` / Lit Web Components):
+
+- **Default Dark Command Center + Light/Dark Theme Switch**: Adaptive CSS variables re-theme cards, KPI sparklines, Highcharts, and AG Grid seamlessly without refetching queries.
+- **3 Interactive Views**:
+  1. **Executive Pulse**: Complete-week sparkline KPI strip, dual-axis Confirmed Transactions vs. Google Search Score chart, interactive cross-filtering on Top 12 Markets / Search Intent Mix / Breakout Markets, and Weekly Scorecard AG Grid.
+  2. **Transactions, Fees & Whales**: Complete-day KPI sparklines, live **Metric Switcher** (BTC volume, tx count, sat/vB fee rate, miner fees, SegWit adoption), interactive Value Tier & Fee Priority cross-filters, and an interactive **Whale Transaction Inspector** drawer triggered on clicking any `>=100 BTC` row.
+  3. **UTXO & Halving Eras**: BigQuery `UNNEST` Output Script Standards (Taproot, Native SegWit, OP_RETURN / Runes, Legacy), full-history dual-axis evolution across all **5 Bitcoin Halving Eras (2009–Present)**, and Top 25 Active Recipient Addresses (double `UNNEST`).
+
+---
+
+## Native Dashboard Overview (`bitcoin_onchain_trends_demo`)
 
 | Tab | Focus | Data Sources |
 | :--- | :--- | :--- |

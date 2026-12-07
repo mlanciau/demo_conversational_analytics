@@ -19,6 +19,13 @@ view: +btc_weekly_network_summary {
     label: "Weekly Blocks Mined (Raw)"
   }
 
+  dimension: is_complete_week {
+    label: "Is Complete Week?"
+    description: "Yes for completed Sunday-to-Saturday weeks prior to the current partial calendar week."
+    type: yesno
+    sql: ${week_raw} < DATE_TRUNC(CURRENT_DATE(), WEEK(SUNDAY)) ;;
+  }
+
   dimension: max_block_number {
     group_label: "Block Range"
     label: "Week Ending Block Height"
