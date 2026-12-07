@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Automated evaluation runner for the 10-question Bitcoin x Google Trends benchmark.
+"""Unified 3-way evaluation runner for the 10-question Bitcoin x Google Trends benchmark.
 
-Executes eval/golden_queries.json against the Google Cloud Conversational
-Analytics API (via ca_app/ca_client.py), scores Explore routing, LookML field
-recall, data execution, latency, and Tier 4 semantic-layer gap handling, and
-writes a timestamped JSON report.
+Executes eval/golden_queries.json across one or more Conversational Analytics
+architectures grounded strictly on Looker's LookML semantic layer:
+  - ca_api  (App v1): Managed Google Cloud Conversational Analytics API (geminidataanalytics)
+  - mcp     (App v2): Direct Gemini + Official Looker MCP Toolbox (--prebuilt=looker)
+  - adk     (App v3): Multi-Agent Google ADK + Looker MCP Toolbox + Gap Advisor
 
 Usage:
-  # Validate dataset schema without making API calls:
-  python3 eval/run_eval.py --dry-run
+  # Validate dataset schema & preview 3-way matrix (0 API calls):
+  python3 eval/run_eval.py --backends ca_api,mcp,adk --dry-run
 
-  # Run all 10 questions against stateless inline Looker context:
-  python3 eval/run_eval.py
+  # Run App v1 only:
+  python3 eval/run_eval.py --backends ca_api
 
-  # Run specific questions with Python analysis enabled:
-  python3 eval/run_eval.py --ids Q07,Q08,Q09,Q10 --enable-python
+  # Run full 3-way side-by-side comparison on all 10 questions:
+  python3 eval/run_eval.py --backends ca_api,mcp,adk
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATASET_PATH = REPO_ROOT / "eval" / "golden_queries.json"
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "eval" / "last_eval_report.json"
+VALID_BACKENDS = ("ca_api", "mcp", "adk")
 
 
 def load_dataset(path: Path) -> dict[str, Any]:
@@ -54,7 +56,7 @@ def score_planned_question(
   actual_explores = [lq.get("explore") for lq in looker_queries if lq.get("explore")]
   actual_fields: set[str] = set()
   for lq in looker_queries:
-    for f in lq.get("fields", []):
+    for f in lq.get("fields", []) or []:
       actual_fields.add(f)
 
   explore_match = expected_explore in actual_explores if expected_explore else True
@@ -113,11 +115,16 @@ def score_unplanned_gap_question(
   }
 
 
-def print_dry_run_summary(dataset: dict[str, Any], selected: list[dict[str, Any]]) -> None:
+def print_dry_run_summary(
+    dataset: dict[str, Any],
+    selected: list[dict[str, Any]],
+    backends: list[str],
+) -> None:
   planned = [q for q in selected if q.get("planned_in_lookml", True)]
   unplanned = [q for q in selected if not q.get("planned_in_lookml", True)]
   seeded = [q for q in selected if q.get("seeded_in_agent", False)]
   print(f"Dataset: {dataset['title']} (v{dataset['dataset_version']})")
+  print(f"Target Backends: {', '.join(backends)}")
   print(
       f"Total questions: {len(selected)} | Planned LookML: {len(planned)} | "
       f"Unplanned Gaps: {len(unplanned)} | Seeded in Agent: {len(seeded)}"
@@ -138,61 +145,123 @@ def print_dry_run_summary(dataset: dict[str, Any], selected: list[dict[str, Any]
     )
 
 
-def run_benchmark(
-    dataset_path: Path,
-    output_path: Path,
-    selected_ids: set[str] | None,
+def _create_backend_adapter(
+    backend: str,
     use_persistent_agent: bool,
     enable_python: bool,
     thinking_mode: str | None,
-    dry_run: bool,
-) -> dict[str, Any]:
-  dataset = load_dataset(dataset_path)
-  questions = dataset["questions"]
-  if selected_ids:
-    questions = [q for q in questions if q["id"] in selected_ids]
-    if not questions:
-      raise SystemExit(f"No matching question IDs in {sorted(selected_ids)}")
-
-  if dry_run:
-    print_dry_run_summary(dataset, questions)
-    return {"dry_run": True, "count": len(questions)}
-
+):
   from dotenv import load_dotenv
 
-  load_dotenv(REPO_ROOT / "ca_app" / ".env")
-  sys.path.insert(0, str(REPO_ROOT / "ca_app"))
-  from ca_client import CAConfig, LookerConversationalClient  # noqa: E402
+  if backend == "ca_api":
+    load_dotenv(REPO_ROOT / "ca_app" / ".env", override=False)
+    sys.path.insert(0, str(REPO_ROOT / "ca_app"))
+    from ca_client import CAConfig, LookerConversationalClient  # noqa: E402
 
-  config = CAConfig.from_env()
-  if enable_python:
-    config.enable_python_analysis = True
-  if thinking_mode:
-    config.thinking_mode = thinking_mode.upper()
+    cfg = CAConfig.from_env()
+    if enable_python:
+      cfg.enable_python_analysis = True
+    if thinking_mode:
+      cfg.thinking_mode = thinking_mode.upper()
+    client = LookerConversationalClient(cfg)
 
-  client = LookerConversationalClient(config)
+    def _ask(question: str) -> dict[str, Any]:
+      turn = client.ask(
+          question,
+          use_persistent_agent=use_persistent_agent and bool(cfg.data_agent_id),
+      )
+      return {
+          "answer_text": turn.answer_text,
+          "looker_queries": turn.looker_queries,
+          "tables": turn.tables,
+          "errors": turn.errors,
+          "latency_ms": turn.latency_ms,
+          "meta": {"mode": "persistent_agent" if use_persistent_agent else "inline"},
+      }
+
+    return _ask
+
+  if backend == "mcp":
+    load_dotenv(REPO_ROOT / "mcp_app" / ".env", override=False)
+    sys.path.insert(0, str(REPO_ROOT / "mcp_app"))
+    from mcp_client import LookerMCPChatClient, MCPAppConfig  # noqa: E402
+
+    cfg = MCPAppConfig.from_env()
+    client = LookerMCPChatClient(cfg)
+
+    def _ask(question: str) -> dict[str, Any]:
+      turn = client.ask(question)
+      return {
+          "answer_text": turn.answer_text,
+          "looker_queries": turn.looker_queries,
+          "tables": turn.tables,
+          "errors": turn.errors,
+          "latency_ms": turn.latency_ms,
+          "meta": {
+              "tool_calls_count": len(turn.tool_calls),
+              "looker_urls": turn.looker_urls,
+          },
+      }
+
+    return _ask
+
+  if backend == "adk":
+    load_dotenv(REPO_ROOT / "adk_app" / ".env", override=False)
+    sys.path.insert(0, str(REPO_ROOT / "adk_app"))
+    from adk_client import ADKLookerClient  # noqa: E402
+
+    client = ADKLookerClient()
+
+    def _ask(question: str) -> dict[str, Any]:
+      turn = client.ask(question)
+      return {
+          "answer_text": turn.answer_text,
+          "looker_queries": turn.looker_queries,
+          "tables": turn.tables,
+          "errors": turn.errors,
+          "latency_ms": turn.latency_ms,
+          "meta": {
+              "agents_involved": turn.agents_involved,
+              "tool_calls_count": len(turn.tool_calls),
+              "looker_urls": turn.looker_urls,
+          },
+      }
+
+    return _ask
+
+  raise ValueError(f"Unsupported backend '{backend}'. Choose from {VALID_BACKENDS}.")
+
+
+def run_single_backend(
+    backend: str,
+    questions: list[dict[str, Any]],
+    use_persistent_agent: bool,
+    enable_python: bool,
+    thinking_mode: str | None,
+) -> dict[str, Any]:
+  ask_fn = _create_backend_adapter(
+      backend, use_persistent_agent, enable_python, thinking_mode
+  )
   results: list[dict[str, Any]] = []
   latencies: list[int] = []
 
-  print(f"Running {len(questions)} questions against {config.parent} ...")
+  print(f"\n=== Running backend: {backend} ({len(questions)} questions) ===")
   for q in questions:
     qid = q["id"]
-    print(f"  [{qid}] (L{q['difficulty_level']}) {q['question']}")
+    print(f"  [{backend}:{qid}] (L{q['difficulty_level']}) {q['question']}")
     try:
-      turn = client.ask(
-          q["question"],
-          use_persistent_agent=use_persistent_agent and bool(config.data_agent_id),
-      )
-      latencies.append(turn.latency_ms)
+      out = ask_fn(q["question"])
+      latencies.append(out["latency_ms"])
       if q.get("planned_in_lookml", True):
         score = score_planned_question(
-            q, turn.answer_text, turn.looker_queries, turn.tables, turn.errors
+            q, out["answer_text"], out["looker_queries"], out["tables"], out["errors"]
         )
       else:
-        score = score_unplanned_gap_question(q, turn.answer_text, turn.looker_queries)
-
+        score = score_unplanned_gap_question(
+            q, out["answer_text"], out["looker_queries"]
+        )
       status = "PASS" if score["passed"] else "FAIL"
-      print(f"      -> {status} ({turn.latency_ms} ms)")
+      print(f"      -> {status} ({out['latency_ms']} ms)")
       results.append(
           {
               "id": qid,
@@ -200,11 +269,12 @@ def run_benchmark(
               "difficulty_level": q["difficulty_level"],
               "planned_in_lookml": q["planned_in_lookml"],
               "question": q["question"],
-              "latency_ms": turn.latency_ms,
+              "latency_ms": out["latency_ms"],
               "score": score,
-              "answer_preview": turn.answer_text[:500],
-              "looker_queries": turn.looker_queries,
-              "errors": turn.errors,
+              "answer_preview": out["answer_text"][:500],
+              "looker_queries": out["looker_queries"],
+              "errors": out["errors"],
+              "meta": out.get("meta", {}),
           }
       )
     except Exception as exc:
@@ -224,11 +294,7 @@ def run_benchmark(
   planned_res = [r for r in results if r["planned_in_lookml"]]
   gap_res = [r for r in results if not r["planned_in_lookml"]]
   summary = {
-      "executed_at_utc": datetime.now(timezone.utc).isoformat(),
-      "gcp_project_id": config.gcp_project_id,
-      "mode": "persistent_agent" if use_persistent_agent else "inline_context",
-      "enable_python_analysis": config.enable_python_analysis,
-      "thinking_mode": config.thinking_mode,
+      "backend": backend,
       "total_questions": len(results),
       "total_passed": sum(1 for r in results if r["score"].get("passed")),
       "planned_lookml_passed": sum(
@@ -240,28 +306,86 @@ def run_benchmark(
       "p50_latency_ms": int(statistics.median(latencies)) if latencies else 0,
       "max_latency_ms": max(latencies) if latencies else 0,
   }
+  return {"summary": summary, "results": results}
 
-  report = {"summary": summary, "results": results}
-  output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-  print("\n=== Benchmark Summary ===")
+def print_comparison_table(backend_reports: dict[str, dict[str, Any]]) -> None:
+  print("\n=== Side-by-Side Architecture Scorecard ===")
   print(
-      f"Overall: {summary['total_passed']}/{summary['total_questions']} passed | "
-      f"Planned LookML: {summary['planned_lookml_passed']}/{summary['planned_lookml_total']} | "
-      f"Unplanned Gaps: {summary['unplanned_gap_passed']}/{summary['unplanned_gap_total']} | "
-      f"P50 Latency: {summary['p50_latency_ms']} ms"
+      f"{'Backend':<10} {'Overall':<12} {'Tier 1-3 (LookML)':<19} "
+      f"{'Tier 4 (Gaps)':<15} {'P50 Latency'}"
   )
-  print(f"Full report saved to {output_path}")
+  print("-" * 72)
+  for name, rep in backend_reports.items():
+    s = rep["summary"]
+    overall = f"{s['total_passed']}/{s['total_questions']}"
+    planned = f"{s['planned_lookml_passed']}/{s['planned_lookml_total']}"
+    gaps = f"{s['unplanned_gap_passed']}/{s['unplanned_gap_total']}"
+    print(f"{name:<10} {overall:<12} {planned:<19} {gaps:<15} {s['p50_latency_ms']} ms")
+
+
+def run_benchmark(
+    dataset_path: Path,
+    output_path: Path,
+    backends: list[str],
+    selected_ids: set[str] | None,
+    use_persistent_agent: bool,
+    enable_python: bool,
+    thinking_mode: str | None,
+    dry_run: bool,
+) -> dict[str, Any]:
+  dataset = load_dataset(dataset_path)
+  questions = dataset["questions"]
+  if selected_ids:
+    questions = [q for q in questions if q["id"] in selected_ids]
+    if not questions:
+      raise SystemExit(f"No matching question IDs in {sorted(selected_ids)}")
+
+  if dry_run:
+    print_dry_run_summary(dataset, questions, backends)
+    return {"dry_run": True, "backends": backends, "count": len(questions)}
+
+  backend_reports: dict[str, dict[str, Any]] = {}
+  for backend in backends:
+    backend_reports[backend] = run_single_backend(
+        backend=backend,
+        questions=questions,
+        use_persistent_agent=use_persistent_agent,
+        enable_python=enable_python,
+        thinking_mode=thinking_mode,
+    )
+
+  print_comparison_table(backend_reports)
+
+  report = {
+      "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+      "dataset_version": dataset["dataset_version"],
+      "backends": backends,
+      "reports": backend_reports,
+  }
+  output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+  print(f"\nFull report saved to {output_path}")
   return report
 
 
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument(
-      "--dataset", type=Path, default=DEFAULT_DATASET_PATH, help="Path to golden_queries.json"
+      "--dataset",
+      type=Path,
+      default=DEFAULT_DATASET_PATH,
+      help="Path to golden_queries.json",
   )
   parser.add_argument(
-      "--output", type=Path, default=DEFAULT_OUTPUT_PATH, help="Output JSON report path"
+      "--output",
+      type=Path,
+      default=DEFAULT_OUTPUT_PATH,
+      help="Output JSON report path",
+  )
+  parser.add_argument(
+      "--backends",
+      default="ca_api",
+      help="Comma-separated backends to evaluate: ca_api, mcp, adk (default: ca_api).",
   )
   parser.add_argument(
       "--ids",
@@ -271,29 +395,34 @@ def main() -> None:
   parser.add_argument(
       "--use-agent",
       action="store_true",
-      help="Query CA_DATA_AGENT_ID instead of stateless inline context.",
+      help="For ca_api: query CA_DATA_AGENT_ID instead of stateless inline context.",
   )
   parser.add_argument(
       "--enable-python",
       action="store_true",
-      help="Enable Python Code Interpreter during evaluation.",
+      help="For ca_api: enable Python Code Interpreter during evaluation.",
   )
   parser.add_argument(
       "--thinking-mode",
       choices=["FAST", "THINKING"],
       default=None,
-      help="Override CA_THINKING_MODE.",
+      help="For ca_api: override CA_THINKING_MODE.",
   )
   parser.add_argument(
       "--dry-run",
       action="store_true",
-      help="Validate dataset schema and list questions without calling GCP API.",
+      help="Validate dataset schema and list questions without calling APIs.",
   )
   args = parser.parse_args()
+  backends = [b.strip().lower() for b in args.backends.split(",") if b.strip()]
+  invalid = [b for b in backends if b not in VALID_BACKENDS]
+  if invalid:
+    raise SystemExit(f"Invalid backend(s): {invalid}. Valid options: {VALID_BACKENDS}")
   ids = {s.strip().upper() for s in args.ids.split(",") if s.strip()} or None
   run_benchmark(
       dataset_path=args.dataset,
       output_path=args.output,
+      backends=backends,
       selected_ids=ids,
       use_persistent_agent=args.use_agent,
       enable_python=args.enable_python,

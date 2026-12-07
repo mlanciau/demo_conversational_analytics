@@ -1,6 +1,8 @@
 # Bitcoin On-Chain Intelligence × Google Trends (Looker + BigQuery Demo)
 
-An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, and interactive full-bleed **Looker Data App** combining **two live Google BigQuery Public Datasets**:
+> **Demo Disclaimer:** This is a **demo project** using **publicly available datasets and data** exclusively from Google BigQuery Public Datasets (`bigquery-public-data.crypto_bitcoin` and `bigquery-public-data.google_trends`). It contains no private, confidential, or customer data and is intended for demonstration and educational purposes only.
+
+An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, full-bleed **Looker Data App**, and **3 progressive Conversational Analytics applications** (Managed CA API, Direct Looker MCP Toolbox, and Multi-Agent Google ADK + Looker MCP) benchmarked side-by-side on the same 10-question golden query suite — all grounded strictly on **two live, publicly available Google BigQuery Public Datasets**:
 
 1. **`bigquery-public-data.crypto_bitcoin`** (`blocks`, `transactions`, and nested `ARRAY<RECORD>` `inputs`, `outputs`, `addresses`)
 2. **`bigquery-public-data.google_trends`** (`international_top_terms`, `international_top_rising_terms`, `top_terms`, `top_rising_terms`)
@@ -9,44 +11,53 @@ An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, and
 
 ## Architecture
 
-This project follows Looker Architect enterprise modeling standards:
-
 ```text
 ├── manifest.lkml                                     # Connection, dataset & visual drill constants
 ├── models/demo_conversational_analytics_model.model.lkml  # Datagroups & modular includes only
 ├── views/
 │   ├── raw/                                          # 1:1 physical table & bridge mappings (PK first, no measures)
-│   │   ├── btc_blocks.view.lkml
-│   │   ├── btc_transactions.view.lkml
-│   │   ├── btc_transactions_inputs.view.lkml
-│   │   ├── btc_transactions_outputs.view.lkml
-│   │   ├── btc_weekly_network_summary.view.lkml
-│   │   ├── gtrends_btc_weekly_signals.view.lkml
-│   │   ├── gtrends_international_top_terms.view.lkml
-│   │   ├── gtrends_international_top_rising_terms.view.lkml
-│   │   ├── gtrends_top_terms.view.lkml
-│   │   └── gtrends_top_rising_terms.view.lkml
 │   └── refined/                                      # Business logic, PoP engine, formatting & visual drills
-│       └── *_rfn.view.lkml
-├── explores/                                         # One modular Explore per file
-│   ├── btc_trends_pulse.explore.lkml                 # Cross-dataset weekly Bitcoin × Google Trends federation
-│   ├── btc_transactions.explore.lkml                 # Partition-pruned transactions + BigQuery UNNEST
-│   ├── btc_blocks.explore.lkml                       # Full-history blocks & halving eras
-│   ├── gtrends_international_top.explore.lkml
-│   ├── gtrends_international_rising.explore.lkml
-│   ├── gtrends_us_top.explore.lkml
-│   └── gtrends_us_rising.explore.lkml
+├── explores/                                         # One modular Explore per file (7 Explores; Top 5 power CA)
 ├── tests/                                            # Automated LookML data integrity & anti-fanout tests
-│   ├── btc_blocks.test.lkml
-│   ├── btc_transactions.test.lkml
-│   ├── btc_trends_pulse.test.lkml
-│   └── gtrends_us_rising.test.lkml
 ├── dashboards/
 │   └── bitcoin_onchain_trends_demo.dashboard.lookml  # Native 4-tab executive dashboard (Dashboard ID 25)
-└── apps/
-    └── bitcoin_intelligence_command_center/
-        └── app.js                                    # Interactive Looker Data App source (Dashboard ID 26)
+├── apps/
+│   └── bitcoin_intelligence_command_center/app.js    # Interactive Looker Data App source (Dashboard ID 26)
+├── ca_agent/                                         # Looker-native Standalone CA Agent YAML & /x/<slug> seeds
+├── ca_app/                                           # App v1: Managed Conversational Analytics API (geminidataanalytics)
+├── mcp_app/                                          # App v2: Direct Gemini + Official Looker MCP Toolbox
+├── adk_app/                                          # App v3: Multi-Agent Google ADK + Looker MCP + Gap Advisor
+├── deploy/                                           # Cloud Run deploy script, Cloud Build & local docker-compose
+└── eval/                                             # 10-question progressive golden dataset & 3-way eval runner
 ```
+
+---
+
+## Conversational Analytics Architectures (Strict LookML Governance)
+
+All three Conversational Analytics applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
+
+| Version | Directory | Stack | Governance & Highlights |
+| :--- | :--- | :--- | :--- |
+| **App v1** | [`ca_app/`](ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat, Vega-Lite charts, inline Looker context or persistent `DataAgent`, Dev Mode toggle |
+| **App v2** | [`mcp_app/`](mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | Full MCP tool-call transparency (`get_dimensions`, `get_measures`, `query`, `query_url`), clickable Looker `/x/<slug>` links |
+| **App v3** | [`adk_app/`](adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | Orchestrates 3 specialists: `looker_query_specialist` (read-only Looker MCP), `governed_stats_analyst` (Python Pearson/lag stats on Looker series only), and `lookml_gap_advisor` (Tier-4 LookML Promotion Blueprints) |
+
+### Run the Full Stack Locally or Deploy to Cloud Run
+- **Local 4-service stack** (Looker MCP Toolbox + v1 + v2 + v3):
+  ```bash
+  docker compose -f deploy/docker-compose.yml up --build
+  ```
+- **3-way benchmark evaluation (`Q01`–`Q10`):**
+  ```bash
+  python3 eval/run_eval.py --backends ca_api,mcp,adk --dry-run
+  python3 eval/run_eval.py --backends ca_api,mcp,adk
+  ```
+- **Cloud Run deployment** (preview first with `--dry-run`):
+  ```bash
+  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --dry-run
+  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --target all
+  ```
 
 ---
 
@@ -68,10 +79,7 @@ In addition to the native 4-tab LookML dashboard (Dashboard ID `25`), this demo 
 > **Deployment Note:** Inline Looker Data Apps execute from Looker's internal database (`db::...`), not directly from Git. After editing `apps/bitcoin_intelligence_command_center/app.js`, re-publish in place to extension `db::004edb6b-4134-44f2-b35b-9c8a6770c08c` / Dashboard ID `26`.
 
 - **Default Dark Command Center + Light/Dark Theme Switch**: Adaptive CSS variables re-theme cards, KPI sparklines, Highcharts, and AG Grid seamlessly without refetching queries.
-- **3 Interactive Views**:
-  1. **Executive Pulse**: Complete-week sparkline KPI strip, dual-axis Confirmed Transactions vs. Google Search Score chart, interactive cross-filtering on Top 12 Markets / Search Intent Mix / Breakout Markets, and Weekly Scorecard AG Grid.
-  2. **Transactions, Fees & Whales**: Complete-day KPI sparklines, live **Metric Switcher** (BTC volume, tx count, sat/vB fee rate, miner fees, SegWit adoption), interactive Value Tier & Fee Priority cross-filters, and an interactive **Whale Transaction Inspector** drawer triggered on clicking any `>=100 BTC` row.
-  3. **UTXO & Halving Eras**: BigQuery `UNNEST` Output Script Standards (Taproot, Native SegWit, OP_RETURN / Runes, Legacy), full-history dual-axis evolution across all **5 Bitcoin Halving Eras (2009–Present)**, and Top 25 Active Recipient Addresses (double `UNNEST`).
+- **3 Interactive Views**: Executive Pulse, Transactions/Fees/Whales (live metric switcher + Whale Inspector drawer), and UTXO & 5 Halving Eras (BigQuery `UNNEST`).
 
 ---
 
@@ -83,14 +91,3 @@ In addition to the native 4-tab LookML dashboard (Dashboard ID `25`), this demo 
 | **2. Transactions, Fees & Whales** | Daily BTC settlement volume vs. sat/vB fee rate, value & fee priority tiers, >=100 BTC whale tracker | `crypto_bitcoin.transactions` |
 | **3. UTXO & Network Capacity** | Taproot/SegWit output script share & BTC volume via `UNNEST`, 5 halving eras, top active recipient addresses | `crypto_bitcoin.transactions` (`UNNEST`) + `blocks` |
 | **4. Global Search Radar** | World choropleth heatmap (40+ countries), breakout rising markets, 52-week country comparison, US DMA context | `google_trends` (International & US) |
-
----
-
-## Suggested Conversational Analytics Prompts
-
-1. *"Compare weekly confirmed Bitcoin transactions and global Bitcoin Google search score over the last 26 weeks."*
-2. *"Which countries had the highest rising percentage gain for Bitcoin searches in the last 12 weeks?"*
-3. *"What was the weighted average fee rate in sat/vB and total miner fees in BTC over the last 7 days?"*
-4. *"Show me the top 10 whale transactions above 100 BTC in the last 7 days."*
-5. *"Break down Bitcoin output UTXO volume by script category (Taproot vs Native SegWit vs Legacy) over the last 3 days."*
-6. *"How have average transactions per block and SegWit witness share evolved across the 5 Bitcoin halving eras?"*

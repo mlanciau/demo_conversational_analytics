@@ -1,0 +1,71 @@
+# Run Looker MCP Toolbox + all 3 Conversational Analytics Apps locally side-by-side.
+# Usage:
+#   export GCP_PROJECT_ID=mlanciau-looker-project
+#   export LOOKER_CLIENT_ID=...
+#   export LOOKER_CLIENT_SECRET=...
+#   docker compose -f deploy/docker-compose.yml up --build
+
+services:
+  looker-mcp-toolbox:
+    image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:latest
+    command: ["--prebuilt=looker", "--address=0.0.0.0", "--port=8080"]
+    ports:
+      - "8081:8080"
+    environment:
+      LOOKER_BASE_URL: "${LOOKER_BASE_URL:-https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app}"
+      LOOKER_CLIENT_ID: "${LOOKER_CLIENT_ID}"
+      LOOKER_CLIENT_SECRET: "${LOOKER_CLIENT_SECRET}"
+
+  ca-app-v1:
+    build:
+      context: ..
+      dockerfile: ca_app/Dockerfile
+    ports:
+      - "8501:8080"
+    environment:
+      GCP_PROJECT_ID: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      GCP_LOCATION: "global"
+      LOOKER_INSTANCE_URI: "${LOOKER_BASE_URL:-https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app}"
+      LOOKER_CLIENT_ID: "${LOOKER_CLIENT_ID}"
+      LOOKER_CLIENT_SECRET: "${LOOKER_CLIENT_SECRET}"
+      GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
+    volumes:
+      - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"
+
+  mcp-app-v2:
+    build:
+      context: ..
+      dockerfile: mcp_app/Dockerfile
+    depends_on:
+      - looker-mcp-toolbox
+    ports:
+      - "8502:8080"
+    environment:
+      GOOGLE_GENAI_USE_VERTEXAI: "true"
+      GOOGLE_CLOUD_PROJECT: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      GOOGLE_CLOUD_LOCATION: "${REGION:-us-central1}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
+      LOOKER_MCP_URL: "http://looker-mcp-toolbox:8080/mcp"
+      MCP_USE_CLOUD_RUN_ID_TOKEN: "false"
+      GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
+    volumes:
+      - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"
+
+  adk-app-v3:
+    build:
+      context: ..
+      dockerfile: adk_app/Dockerfile
+    depends_on:
+      - looker-mcp-toolbox
+    ports:
+      - "8080:8080"
+    environment:
+      GOOGLE_GENAI_USE_VERTEXAI: "TRUE"
+      GOOGLE_CLOUD_PROJECT: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      GOOGLE_CLOUD_LOCATION: "${REGION:-us-central1}"
+      ADK_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
+      LOOKER_MCP_URL: "http://looker-mcp-toolbox:8080/mcp"
+      MCP_USE_CLOUD_RUN_ID_TOKEN: "false"
+      GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
+    volumes:
+      - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"
