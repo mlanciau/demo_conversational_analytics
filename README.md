@@ -1,51 +1,79 @@
-<h1><span style="color:#2d7eea">README - Your LookML Project</span></h1>
+# Bitcoin On-Chain Intelligence × Google Trends (Looker + BigQuery Demo)
 
-<h2><span style="color:#2d7eea">LookML Overview</span></h2>
+An enterprise-grade LookML semantic layer and multi-tabbed executive dashboard combining **two live Google BigQuery Public Datasets**:
 
-LookML is a data modeling language for describing dimensions, fields, aggregates and relationships based on SQL.
+1. **`bigquery-public-data.crypto_bitcoin`** (`blocks`, `transactions`, and nested `ARRAY<RECORD>` `inputs`, `outputs`, `addresses`)
+2. **`bigquery-public-data.google_trends`** (`international_top_terms`, `international_top_rising_terms`, `top_terms`, `top_rising_terms`)
 
-LookML is powerful because it:
+---
 
-- **Is all about reusability**: Most data analysis requires the same work to be done over and over again. You extract
-raw data, prepare it, deliver an analysis... and then are never able touse any of that work again. This is hugely
-inefficient, since the next analysis often involves many of the same steps. With LookML, once you define a
-dimension or a measure, you continue to build on it, rather than having to rewrite it again and again.
-- **Empowers end users**:  The data model that data analysts and developers create in LookML condenses and
-encapsulates the complexity of SQL, it and lets analysts get the knowledge about what their data means out of
-their heads so others can use it. This enables non-technical users to do their jobs &mdash; building dashboards,
-drilling to row-level detail, and accessing complex metrics &mdash; without having to worry about what’s behind the curtain.
-- **Allows for data governance**: By defining business metrics in LookML, you can ensure that Looker is always a
-credible single source of truth.
+## Architecture
 
-The Looker application uses a model written in LookML to construct SQL queries against a particular database that
-business analysts can [Explore](https://docs.cloud.google.com/looker/docs/r/exploring-data) on. For an overview on the basics of LookML, see [What is LookML?](https://docs.cloud.google.com/looker/docs/r/what-is-lookml)
+This project follows Looker Architect enterprise modeling standards:
 
-<h2><span style="color:#2d7eea">Learn to Speak Looker</span></h2>
+```text
+├── manifest.lkml                                     # Connection, dataset & visual drill constants
+├── models/demo_conversational_analytics_model.model.lkml  # Datagroups & modular includes only
+├── views/
+│   ├── raw/                                          # 1:1 physical table & bridge mappings (PK first, no measures)
+│   │   ├── btc_blocks.view.lkml
+│   │   ├── btc_transactions.view.lkml
+│   │   ├── btc_transactions_inputs.view.lkml
+│   │   ├── btc_transactions_outputs.view.lkml
+│   │   ├── btc_weekly_network_summary.view.lkml
+│   │   ├── gtrends_btc_weekly_signals.view.lkml
+│   │   ├── gtrends_international_top_terms.view.lkml
+│   │   ├── gtrends_international_top_rising_terms.view.lkml
+│   │   ├── gtrends_top_terms.view.lkml
+│   │   └── gtrends_top_rising_terms.view.lkml
+│   └── refined/                                      # Business logic, PoP engine, formatting & visual drills
+│       └── *_rfn.view.lkml
+├── explores/                                         # One modular Explore per file
+│   ├── btc_trends_pulse.explore.lkml                 # Cross-dataset weekly Bitcoin × Google Trends federation
+│   ├── btc_transactions.explore.lkml                 # Partition-pruned transactions + BigQuery UNNEST
+│   ├── btc_blocks.explore.lkml                       # Full-history blocks & halving eras
+│   ├── gtrends_international_top.explore.lkml
+│   ├── gtrends_international_rising.explore.lkml
+│   ├── gtrends_us_top.explore.lkml
+│   └── gtrends_us_rising.explore.lkml
+├── tests/                                            # Automated LookML data integrity & anti-fanout tests
+│   ├── btc_blocks.test.lkml
+│   ├── btc_transactions.test.lkml
+│   ├── btc_trends_pulse.test.lkml
+│   └── gtrends_us_rising.test.lkml
+└── dashboards/
+    └── bitcoin_onchain_trends_demo.dashboard.lookml  # Native 4-tab executive dashboard
+```
 
-A LookML project is a collection of LookML files that describes a set of related [views](https://docs.cloud.google.com/looker/docs/r/terms/view-file), [models](https://docs.cloud.google.com/looker/docs/r/terms/model-file), and [Explores](https://docs.cloud.google.com/looker/docs/r/terms/explore).
-- A [view](https://docs.cloud.google.com/looker/docs/r/terms/view-file) (.view files) contains information about how to access or calculate information from each table (or
-across multiple joined tables). Here you’ll typically define the view, its dimensions and measures, and its field sets.
-- A [model](https://docs.cloud.google.com/looker/docs/r/terms/model-file) (.model file) contains information about which tables to use and how they should be joined together.
-Here you’ll typically define the model, its Explores, and its joins.
-- An [Explore](https://docs.cloud.google.com/looker/docs/r/terms/explore) is the starting point for business users to query data, and it is the end result of the LookML you are
-writing. To see the Explores in this project, select an Explore from the Explore menu.
+---
 
-<h2><span style="color:#2d7eea">Exploring Data</span></h2>
+## Key Looker & BigQuery Capabilities Demonstrated
 
-Ad-hoc data discovery is one of Looker’s most powerful and unique features. As you evaluate use cases for your
-trial, consider what business areas you would like to explore. Open the Explore menu in the main navigation to see
-the Explores you are building.
+- **Multi-Dataset Federation**: Joins Sunday-aligned weekly Bitcoin network telemetry (`crypto_bitcoin.blocks`) with deduplicated 30-day rolling international Google Trends Bitcoin signals (`google_trends.international_top_terms` + `international_top_rising_terms`) across 40+ countries using Looker Symmetric Aggregations.
+- **BigQuery Partition Pruning**: `btc_transactions.explore.lkml` dynamically prunes `block_timestamp_month` partitions via Liquid `sql_always_where` so ad-hoc and Conversational Analytics queries stay fast and cost-controlled.
+- **BigQuery Nested & Repeated Fields (`UNNEST`)**: `btc_transactions` exposes double-nested `ARRAY<RECORD>` `inputs`/`outputs` and `ARRAY<STRING>` `addresses` via native `LEFT JOIN UNNEST(...)`.
+- **Dynamic Period-over-Period (PoP) Engine**: Single-view PoP comparisons (`Previous Period`, `Week`, `Month`, `Quarter`, `Year`) powering every KPI scorecard across all 4 dashboard tabs.
+- **Visual Drilling & External Links**: Core measures provide one-click visual drill-downs (trend charts, category donuts, detail grids), and block heights, transaction hashes, and addresses deep-link to Mempool.space.
+- **Automated LookML Data Tests**: Validates primary key uniqueness, symmetric aggregation anti-fanout behavior, block capacity bounds, and cross-dataset data freshness.
 
-<h2><span style="color:#2d7eea">The Development Workflow</span></h2>
+---
 
-To support a multi-developer environment, Looker is integrated with Git for version control. Follow [these directions](https://docs.cloud.google.com/looker/docs/r/develop/git-setup)
-to set up Git for your project. To edit LookML, expand the Develop drop-down and toggle on [Development Mode](https://docs.cloud.google.com/looker/docs/r/terms/dev-mode). In
-Development Mode, changes you make to the LookML model exist only in your account until you commit the
-changes and push them to your production model.
+## Dashboard Overview (`bitcoin_onchain_trends_demo`)
 
-<h2><span style="color:#2d7eea">Additional Resources</span></h2>
+| Tab | Focus | Data Sources |
+| :--- | :--- | :--- |
+| **1. Executive Pulse** | 52-week Bitcoin transactions vs. Global Google Search correlation, search intent mix, top 15 markets | `crypto_bitcoin.blocks` × `google_trends` |
+| **2. Transactions, Fees & Whales** | Daily BTC settlement volume vs. sat/vB fee rate, value & fee priority tiers, >=100 BTC whale tracker | `crypto_bitcoin.transactions` |
+| **3. UTXO & Network Capacity** | Taproot/SegWit output script share & BTC volume via `UNNEST`, 5 halving eras, top active recipient addresses | `crypto_bitcoin.transactions` (`UNNEST`) + `blocks` |
+| **4. Global Search Radar** | World choropleth heatmap (40+ countries), breakout rising markets, 52-week country comparison, US DMA context | `google_trends` (International & US) |
 
-To learn more about LookML and how to develop visit:
-- [Looker User Guide](https://looker.com/guide)
-- [Looker Help Center](https://help.looker.com)
-- [Looker University](https://training.looker.com/)
+---
+
+## Suggested Conversational Analytics Prompts
+
+1. *"Compare weekly confirmed Bitcoin transactions and global Bitcoin Google search score over the last 26 weeks."*
+2. *"Which countries had the highest rising percentage gain for Bitcoin searches in the last 12 weeks?"*
+3. *"What was the weighted average fee rate in sat/vB and total miner fees in BTC over the last 7 days?"*
+4. *"Show me the top 10 whale transactions above 100 BTC in the last 7 days."*
+5. *"Break down Bitcoin output UTXO volume by script category (Taproot vs Native SegWit vs Legacy) over the last 3 days."*
+6. *"How have average transactions per block and SegWit witness share evolved across the 5 Bitcoin halving eras?"*
