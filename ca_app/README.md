@@ -1,5 +1,7 @@
 # Conversational Analytics App (v1) & Progressive Golden Query Benchmark
 
+> **Demo Disclaimer:** This is a **demo project** built exclusively on **publicly available datasets and data** from Google BigQuery Public Datasets (`bigquery-public-data.crypto_bitcoin` and `bigquery-public-data.google_trends`). It contains no private, confidential, or customer data and is intended for demonstration and educational purposes only.
+
 This folder pairs a lightweight **Python Conversational Analytics web app** (`ca_app/`) with a **Looker-native Standalone CA Agent config** (`ca_agent/`) and a **10-question progressive benchmark suite** (`eval/`), all grounded on the 5 LookML Explores in `demo_conversational_analytics_model`:
 
 1. `btc_trends_pulse` — Weekly Bitcoin throughput & congestion × global Google Trends search momentum
