@@ -1,0 +1,142 @@
+{
+  "name": "Bitcoin On-Chain & Google Trends Analyst",
+  "description": "Conversational Analytics agent grounded on 5 LookML Explores combining BigQuery crypto_bitcoin (blocks, transactions, fees, whales, nested UTXO UNNEST, 5 halving eras) with international and US Google Trends rising search signals.",
+  "looker_instance_uri": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app",
+  "code_interpreter": false,
+  "sources": [
+    {
+      "model": "demo_conversational_analytics_model",
+      "explore": "btc_trends_pulse"
+    },
+    {
+      "model": "demo_conversational_analytics_model",
+      "explore": "btc_transactions"
+    },
+    {
+      "model": "demo_conversational_analytics_model",
+      "explore": "btc_blocks"
+    },
+    {
+      "model": "demo_conversational_analytics_model",
+      "explore": "gtrends_international_rising"
+    },
+    {
+      "model": "demo_conversational_analytics_model",
+      "explore": "gtrends_us_rising"
+    }
+  ],
+  "instructions_file": "ca_agent/system_instructions.yaml",
+  "seed_golden_queries": [
+    {
+      "id": "Q01",
+      "questions": [
+        "How many Bitcoin blocks were mined in total over the last 30 complete days?"
+      ],
+      "answer": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/os1XlfEQ2ArR3K6X8iCgYF",
+      "looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_blocks",
+        "fields": [
+          "btc_blocks.blocks_count"
+        ],
+        "filters": {
+          "btc_blocks.timestamp_date": "30 days ago for 30 days"
+        },
+        "sorts": [],
+        "limit": "10"
+      }
+    },
+    {
+      "id": "Q02",
+      "questions": [
+        "What are the top 10 fastest-rising US Google Search terms right now by peak rising percentage gain?"
+      ],
+      "answer": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/0ysYOFZVmYCgslAhUpvaJv",
+      "looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "gtrends_us_rising",
+        "fields": [
+          "gtrends_top_rising_terms.term",
+          "gtrends_top_rising_terms.max_percent_gain",
+          "gtrends_top_rising_terms.distinct_dmas_count"
+        ],
+        "filters": {
+          "gtrends_top_rising_terms.term": "-NULL"
+        },
+        "sorts": [
+          "gtrends_top_rising_terms.max_percent_gain desc"
+        ],
+        "limit": "10"
+      }
+    },
+    {
+      "id": "Q03",
+      "questions": [
+        "What was the weighted average Bitcoin fee rate in sat/vB and total miner fees in BTC over the last 7 complete days?"
+      ],
+      "answer": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/0yncfunI8AHguCs3JE40sd",
+      "looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_transactions",
+        "fields": [
+          "btc_transactions.transactions_count",
+          "btc_transactions.weighted_avg_fee_rate_sat_vb",
+          "btc_transactions.total_fees_btc_amount"
+        ],
+        "filters": {
+          "btc_transactions.block_timestamp_date": "7 days ago for 7 days"
+        },
+        "sorts": [],
+        "limit": "10"
+      }
+    },
+    {
+      "id": "Q05",
+      "questions": [
+        "Which 10 countries had the highest peak rising percentage gain on Google Search terms in the latest refresh?"
+      ],
+      "answer": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/lF5dpVJ1grn57QffGxM5wZ",
+      "looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "gtrends_international_rising",
+        "fields": [
+          "gtrends_international_top_rising_terms.country_name",
+          "gtrends_international_top_rising_terms.max_percent_gain",
+          "gtrends_international_top_rising_terms.entries_count"
+        ],
+        "filters": {
+          "gtrends_international_top_rising_terms.country_name": "-NULL"
+        },
+        "sorts": [
+          "gtrends_international_top_rising_terms.max_percent_gain desc"
+        ],
+        "limit": "10"
+      }
+    },
+    {
+      "id": "Q07",
+      "questions": [
+        "Compare weekly confirmed Bitcoin transactions and global Bitcoin Google search interest score over the last 12 complete weeks."
+      ],
+      "answer": "https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app/x/JVpe5qCoExCrvuKuxhp45a",
+      "looker_query": {
+        "model": "demo_conversational_analytics_model",
+        "explore": "btc_trends_pulse",
+        "fields": [
+          "btc_weekly_network_summary.week_date",
+          "btc_weekly_network_summary.transactions_total",
+          "gtrends_btc_weekly_signals.average_search_interest_score",
+          "gtrends_btc_weekly_signals.trending_countries_count"
+        ],
+        "filters": {
+          "btc_weekly_network_summary.week_date": "13 weeks ago for 13 weeks",
+          "btc_weekly_network_summary.is_complete_week": "Yes"
+        },
+        "sorts": [
+          "btc_weekly_network_summary.week_date desc"
+        ],
+        "limit": "12"
+      }
+    }
+  ]
+}
