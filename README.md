@@ -41,8 +41,11 @@ This project follows Looker Architect enterprise modeling standards:
 │   ├── btc_transactions.test.lkml
 │   ├── btc_trends_pulse.test.lkml
 │   └── gtrends_us_rising.test.lkml
-└── dashboards/
-    └── bitcoin_onchain_trends_demo.dashboard.lookml  # Native 4-tab executive dashboard
+├── dashboards/
+│   └── bitcoin_onchain_trends_demo.dashboard.lookml  # Native 4-tab executive dashboard (Dashboard ID 25)
+└── apps/
+    └── bitcoin_intelligence_command_center/
+        └── app.js                                    # Interactive Looker Data App source (Dashboard ID 26)
 ```
 
 ---
@@ -60,7 +63,9 @@ This project follows Looker Architect enterprise modeling standards:
 
 ## Interactive Looker Data App (`Bitcoin Intelligence Command Center`)
 
-In addition to the native 4-tab LookML dashboard (Dashboard ID `25`), this demo includes a full-bleed **Looker Data App** (Dashboard ID `26`, inline extension `db::004edb6b-4134-44f2-b35b-9c8a6770c08c`, built on Looker Data Apps Toolkit `1.3.0` / Lit Web Components):
+In addition to the native 4-tab LookML dashboard (Dashboard ID `25`), this demo includes a full-bleed **Looker Data App** stored in version control at `apps/bitcoin_intelligence_command_center/app.js` and published to Dashboard ID `26` (inline extension `db::004edb6b-4134-44f2-b35b-9c8a6770c08c`, Looker Data Apps Toolkit `1.3.0` / Lit Web Components):
+
+> **Deployment Note:** Inline Looker Data Apps execute from Looker's internal database (`db::...`), not directly from Git. After editing `apps/bitcoin_intelligence_command_center/app.js`, re-publish in place to extension `db::004edb6b-4134-44f2-b35b-9c8a6770c08c` / Dashboard ID `26`.
 
 - **Default Dark Command Center + Light/Dark Theme Switch**: Adaptive CSS variables re-theme cards, KPI sparklines, Highcharts, and AG Grid seamlessly without refetching queries.
 - **3 Interactive Views**:
