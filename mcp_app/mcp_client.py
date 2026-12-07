@@ -69,7 +69,7 @@ class MCPAppConfig:
   gcp_project_id: str = ""
   gcp_location: str = "us-central1"
   gemini_api_key: str = ""
-  max_tool_rounds: int = 8
+  max_tool_rounds: int = 12
   use_cloud_run_id_token: bool = False
 
   @classmethod
@@ -88,7 +88,7 @@ class MCPAppConfig:
         gemini_api_key=os.environ.get(
             "GOOGLE_API_KEY", os.environ.get("GEMINI_API_KEY", "")
         ),
-        max_tool_rounds=int(os.environ.get("MCP_MAX_TOOL_ROUNDS", "8")),
+        max_tool_rounds=int(os.environ.get("MCP_MAX_TOOL_ROUNDS", "12")),
         use_cloud_run_id_token=use_id_token_raw in ("1", "true", "yes"),
     )
 
@@ -139,9 +139,9 @@ def load_system_prompt(
       "`demo_conversational_analytics_model` across these 5 Explores: "
       f"{', '.join(GROUNDED_EXPLORES)}.\n"
       "2. NEVER write or execute raw BigQuery SQL. NEVER fabricate numbers or USD prices.\n"
-      "3. Before calling `query`, verify exact field names via `get_dimensions` / "
-      "`get_measures` if unsure, and pass filters as a flat JSON map with `-NULL` for "
-      "string null exclusion.\n"
+      "3. Before calling `query`, ALWAYS call `get_dimensions` and `get_measures` on "
+      "the chosen Explore (in parallel) to verify exact LookML field names, and pass "
+      "filters as a flat JSON map with `-NULL` for string null exclusion.\n"
       "4. After a successful `query`, optionally call `query_url` once to provide a "
       "shareable Looker Explore link when helpful.\n"
       "5. If a question asks for unmodeled data (e.g., BTC/USD fiat prices, weekly "
@@ -186,10 +186,14 @@ def mcp_tools_to_gemini_declarations(
   for tool in mcp_tools:
     if tool.name not in allowed:
       continue
-    raw_schema = getattr(tool, "inputSchema", None) or {
-        "type": "object",
-        "properties": {},
-    }
+    raw_schema = (
+        getattr(tool, "input_schema", None)
+        or getattr(tool, "inputSchema", None)
+        or {
+            "type": "object",
+            "properties": {},
+        }
+    )
     declarations.append(
         genai_types.FunctionDeclaration(
             name=tool.name,
@@ -349,7 +353,10 @@ class LookerMCPChatClient:
         try:
           mcp_res = await session.call_tool(tool_name, tool_args)
           raw_text = _extract_mcp_result_text(mcp_res)
-          is_err = bool(getattr(mcp_res, "isError", False))
+          is_err = bool(
+              getattr(mcp_res, "is_error", False)
+              or getattr(mcp_res, "isError", False)
+          )
           result.tool_calls.append(
               {
                   "tool": tool_name,
