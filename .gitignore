@@ -1,0 +1,43 @@
+# Secrets & local environment configuration
+.env
+.env.*
+!.env.example
+looker.ini
+data-apps-config.json
+.streamlit/secrets.toml
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Evaluation & local run outputs
+eval/last_eval_report.json
+eval/*_report.json
+/tmp/
+
+# Node / frontend tooling
+node_modules/
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
