@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Unified 3-way evaluation runner for the 10-question Bitcoin x Google Trends benchmark.
+"""Unified 4-way evaluation runner for the 10-question Bitcoin x Google Trends benchmark.
 
 Executes benchmark/eval/golden_queries.json across one or more Conversational Analytics
 architectures grounded strictly on Looker's LookML semantic layer:
   - ca_api  (App v1): Managed Google Cloud Conversational Analytics API (geminidataanalytics)
   - mcp     (App v2): Direct Gemini + Official Looker MCP Toolbox (--prebuilt=looker)
   - adk     (App v3): Multi-Agent Google ADK + Looker MCP Toolbox + Gap Advisor
+  - kc_ca   (App v4): Managed CA API + Knowledge Catalog (Dataplex) + Looker
 
 Usage:
-  # Validate dataset schema & preview 3-way matrix (0 API calls):
-  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk --dry-run
+  # Validate dataset schema & preview 4-way matrix (0 API calls):
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk,kc_ca --dry-run
 
-  # Run App v1 only:
-  python3 benchmark/eval/run_eval.py --backends ca_api
+  # Run App v4 (CA + Knowledge Catalog + Looker) only:
+  python3 benchmark/eval/run_eval.py --backends kc_ca
 
-  # Run full 3-way side-by-side comparison on all 10 questions:
-  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk
+  # Run full 4-way side-by-side comparison on all 10 questions:
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk,kc_ca
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATASET_PATH = REPO_ROOT / "eval" / "golden_queries.json"
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "eval" / "last_eval_report.json"
-VALID_BACKENDS = ("ca_api", "mcp", "adk")
+VALID_BACKENDS = ("ca_api", "mcp", "adk", "kc_ca")
 
 
 def load_dataset(path: Path) -> dict[str, Any]:
@@ -229,6 +230,39 @@ def _create_backend_adapter(
 
     return _ask
 
+  if backend == "kc_ca":
+    load_dotenv(REPO_ROOT / "kc_ca_app" / ".env", override=False)
+    sys.path.insert(0, str(REPO_ROOT / "kc_ca_app"))
+    from kc_client import KCCAConfig, KnowledgeCatalogLookerCAClient  # noqa: E402
+
+    cfg = KCCAConfig.from_env()
+    if enable_python:
+      cfg.ca.enable_python_analysis = True
+    if thinking_mode:
+      cfg.ca.thinking_mode = thinking_mode.upper()
+    client = KnowledgeCatalogLookerCAClient(cfg)
+
+    def _ask(question: str) -> dict[str, Any]:
+      turn = client.ask(question)
+      return {
+          "answer_text": turn.answer_text,
+          "looker_queries": turn.looker_queries,
+          "tables": turn.tables,
+          "errors": turn.errors,
+          "latency_ms": turn.latency_ms,
+          "meta": {
+              "kc_source": turn.kc_bundle.kc_source,
+              "kc_latency_ms": turn.kc_latency_ms,
+              "ca_latency_ms": turn.ca_latency_ms,
+              "kc_entries_count": len(turn.kc_bundle.matched_entries),
+              "kc_glossary_terms_count": len(turn.kc_bundle.glossary_terms),
+              "kc_context_chars": len(turn.kc_bundle.lookup_context_yaml),
+              "kc_warnings": turn.kc_bundle.warnings,
+          },
+      }
+
+    return _ask
+
   raise ValueError(f"Unsupported backend '{backend}'. Choose from {VALID_BACKENDS}.")
 
 
@@ -385,7 +419,7 @@ def main() -> None:
   parser.add_argument(
       "--backends",
       default="ca_api",
-      help="Comma-separated backends to evaluate: ca_api, mcp, adk (default: ca_api).",
+      help="Comma-separated backends to evaluate: ca_api, mcp, adk, kc_ca (default: ca_api).",
   )
   parser.add_argument(
       "--ids",

@@ -1,4 +1,4 @@
-# Run Looker MCP Toolbox + all 3 Conversational Analytics Apps locally side-by-side.
+# Run Looker & Dataplex MCP Toolboxes + all 4 Conversational Analytics Apps locally side-by-side.
 # Usage:
 #   export GCP_PROJECT_ID=mlanciau-looker-project
 #   export LOOKER_CLIENT_ID=...
@@ -15,6 +15,17 @@ services:
       LOOKER_BASE_URL: "${LOOKER_BASE_URL:-https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app}"
       LOOKER_CLIENT_ID: "${LOOKER_CLIENT_ID}"
       LOOKER_CLIENT_SECRET: "${LOOKER_CLIENT_SECRET}"
+
+  dataplex-mcp-toolbox:
+    image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:latest
+    command: ["--prebuilt=dataplex", "--address=0.0.0.0", "--port=8080"]
+    ports:
+      - "8082:8080"
+    environment:
+      DATAPLEX_PROJECT: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
+    volumes:
+      - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"
 
   ca-app-v1:
     build:
@@ -66,6 +77,29 @@ services:
       ADK_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
       LOOKER_MCP_URL: "http://looker-mcp-toolbox:8080/mcp"
       MCP_USE_CLOUD_RUN_ID_TOKEN: "false"
+      GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
+    volumes:
+      - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"
+
+  kc-ca-app-v4:
+    build:
+      context: ..
+      dockerfile: kc_ca_app/Dockerfile
+    depends_on:
+      - dataplex-mcp-toolbox
+    ports:
+      - "8504:8080"
+    environment:
+      GCP_PROJECT_ID: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      GCP_LOCATION: "global"
+      KC_MODE: "${KC_MODE:-dataplex_api}"
+      DATAPLEX_PROJECT: "${GCP_PROJECT_ID:-mlanciau-looker-project}"
+      KC_GLOSSARY_ID: "${KC_GLOSSARY_ID:-btc-trends-looker-glossary}"
+      DATAPLEX_MCP_URL: "http://dataplex-mcp-toolbox:8080/mcp"
+      MCP_USE_CLOUD_RUN_ID_TOKEN: "false"
+      LOOKER_INSTANCE_URI: "${LOOKER_BASE_URL:-https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app}"
+      LOOKER_CLIENT_ID: "${LOOKER_CLIENT_ID}"
+      LOOKER_CLIENT_SECRET: "${LOOKER_CLIENT_SECRET}"
       GOOGLE_APPLICATION_CREDENTIALS: "/root/.config/gcloud/application_default_credentials.json"
     volumes:
       - "${HOME}/.config/gcloud:/root/.config/gcloud:ro"

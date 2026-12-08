@@ -1,0 +1,124 @@
+# Governed Domain Business Glossary & Catalog Asset Definitions
+# Used by:
+#   1. setup_knowledge_catalog.py -> publishes Glossary & GlossaryTerms to Dataplex Knowledge Catalog
+#   2. kc_client.py -> hydrates geminidataanalytics.GlossaryTerm objects alongside live LookupContext YAML
+#
+# Demo Disclaimer: Public BigQuery datasets only (crypto_bitcoin & google_trends).
+
+glossary:
+  id: btc-trends-looker-glossary
+  display_name: Bitcoin On-Chain & Google Trends Business Glossary
+  description: >-
+    Governed business definitions, metric formulas, and semantic-layer boundaries
+    for the Looker model demo_conversational_analytics_model over BigQuery Public
+    Datasets (crypto_bitcoin and google_trends).
+
+terms:
+  - id: weighted-avg-fee-rate-sat-vb
+    display_name: Weighted Avg Fee Rate (sat/vB)
+    description: >-
+      Transaction-size-weighted Bitcoin miner fee rate measured in satoshis per
+      virtual byte (SUM(fee) / SUM(virtual_size)). Modeled in Looker Explore
+      btc_transactions as btc_transactions.weighted_avg_fee_rate_sat_vb. Never
+      average per-transaction fee rates across days without weighting.
+    labels: [bitcoin, fees, sat_vb, btc_transactions]
+
+  - id: total-miner-fees-btc
+    display_name: Total Miner Fees (BTC)
+    description: >-
+      Sum of confirmed Bitcoin transaction fees paid to miners expressed in native
+      BTC (SUM(fee) / 1e8). Modeled exclusively in btc_transactions as
+      btc_transactions.total_fees_btc_amount; NOT modeled inside btc_trends_pulse.
+    labels: [bitcoin, fees, btc_transactions, semantic_boundary]
+
+  - id: whale-transaction
+    display_name: Whale Transaction (>=100 BTC)
+    description: >-
+      Any single confirmed Bitcoin transaction with total output value >= 100 BTC.
+      Filtered via btc_transactions.is_whale_transaction = 'Yes' in Explore
+      btc_transactions, with row-level fields btc_transactions.hash,
+      btc_transactions.block_number, btc_transactions.output_value_btc, and
+      btc_transactions.fee_sat_per_vbyte.
+    labels: [bitcoin, whale, btc_transactions]
+
+  - id: bitcoin-halving-era
+    display_name: Bitcoin Halving Era
+    description: >-
+      Categorical era grouping blocks by protocol block subsidy from Genesis (2009)
+      to present: Era 1 (50 BTC), Era 2 (25 BTC), Era 3 (12.5 BTC), Era 4 (6.25 BTC),
+      and Era 5 (3.125 BTC). Modeled in btc_blocks as btc_blocks.halving_era;
+      full-history queries across all 5 eras omit default rolling date filters.
+    labels: [bitcoin, halving, btc_blocks]
+
+  - id: segwit-witness-share
+    display_name: SegWit Witness Data Share (%)
+    description: >-
+      Share of serialized Bitcoin block bytes dedicated to SegWit witness data
+      (BIP-141, active from August 2017). Modeled in btc_blocks as
+      btc_blocks.average_witness_share_pct.
+    labels: [bitcoin, segwit, btc_blocks]
+
+  - id: complete-week-filter
+    display_name: Complete Week (is_complete_week)
+    description: >-
+      Boolean dimension btc_weekly_network_summary.is_complete_week in Explore
+      btc_trends_pulse that excludes the partial current Sunday-anchored week.
+      To retrieve the last 12 complete weeks, filter week_date to
+      '13 weeks ago for 13 weeks' AND is_complete_week = 'Yes'.
+    labels: [bitcoin, google_trends, btc_trends_pulse, calendar]
+
+  - id: utxo-script-standard
+    display_name: UTXO Script Standard (Taproot, Native SegWit, Legacy, OP_RETURN)
+    description: >-
+      Bitcoin transaction output script classification unnested from BigQuery
+      ARRAY<RECORD> outputs in Explore btc_transactions as
+      btc_transactions__outputs.script_category, paired with
+      btc_transactions__outputs.total_output_utxo_btc_amount and
+      btc_transactions__outputs.outputs_count. Escape underscores in Looker
+      filters (e.g., OP^_RETURN (Data / Runes)).
+    labels: [bitcoin, utxo, taproot, segwit, btc_transactions]
+
+  - id: peak-rising-percent-gain
+    display_name: Peak Rising % Gain (Google Trends)
+    description: >-
+      Maximum breakout search growth percentage on the latest daily refresh
+      partition in gtrends_us_rising (gtrends_top_rising_terms.max_percent_gain)
+      and gtrends_international_rising
+      (gtrends_international_top_rising_terms.max_percent_gain). Always exclude
+      null terms/countries with Looker filter '-NULL'.
+    labels: [google_trends, rising, gtrends_us_rising, gtrends_international_rising]
+
+  - id: cross-explore-stats-boundary
+    display_name: Cross-Explore Weekly Fees & Correlation Boundary
+    description: >-
+      Weekly global Google search interest resides in btc_trends_pulse whereas
+      miner fees reside only in btc_transactions, and LookML has no Pearson or
+      lagged correlation measures. Agents must report this semantic-layer gap
+      transparently instead of fabricating correlation coefficients.
+    labels: [governance, semantic_boundary, tier4]
+
+  - id: fiat-price-and-address-netflow-boundary
+    display_name: BTC/USD Fiat Price & Address Net-Flow Boundary
+    description: >-
+      The LookML model tracks native BTC and satoshi units only (zero BTC/USD
+      price feed) and models transaction inputs and outputs as separate unnested
+      arrays rather than a unified per-address net accumulation ledger. Agents
+      must never fabricate USD prices or address net inflows.
+    labels: [governance, semantic_boundary, tier4]
+
+catalog_assets:
+  - bigquery_fqn: bigquery-public-data.crypto_bitcoin.blocks
+    looker_explore: demo_conversational_analytics_model.btc_blocks
+    domain: Bitcoin On-Chain Blocks & Halving Eras
+  - bigquery_fqn: bigquery-public-data.crypto_bitcoin.transactions
+    looker_explore: demo_conversational_analytics_model.btc_transactions
+    domain: Bitcoin Transactions, Fees, Whales & Unnested UTXOs
+  - bigquery_fqn: bigquery-public-data.google_trends.international_top_terms
+    looker_explore: demo_conversational_analytics_model.btc_trends_pulse
+    domain: Global Weekly Bitcoin Search Interest x On-Chain Pulse
+  - bigquery_fqn: bigquery-public-data.google_trends.international_top_rising_terms
+    looker_explore: demo_conversational_analytics_model.gtrends_international_rising
+    domain: International Breakout Rising Google Search Terms
+  - bigquery_fqn: bigquery-public-data.google_trends.top_rising_terms
+    looker_explore: demo_conversational_analytics_model.gtrends_us_rising
+    domain: US DMA Breakout Rising Google Search Terms

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Deploy the Looker MCP Toolbox + Conversational Analytics Apps (v1, v2, v3) to Cloud Run.
+# Deploy the Looker & Dataplex MCP Toolboxes + Conversational Analytics Apps (v1, v2, v3, v4) to Cloud Run.
 #
 # Prerequisites (run once per GCP project after confirming permissions):
 #   1. gcloud auth login
 #   2. Enable APIs: run.googleapis.com, cloudbuild.googleapis.com,
 #      artifactregistry.googleapis.com, aiplatform.googleapis.com,
-#      geminidataanalytics.googleapis.com, secretmanager.googleapis.com
+#      geminidataanalytics.googleapis.com, dataplex.googleapis.com, secretmanager.googleapis.com
 #   3. Create an Artifact Registry Docker repo (default: `ca-demo`):
 #      gcloud artifacts repositories create ca-demo --repository-format=docker \
 #        --location="${REGION}" --project="${PROJECT_ID}" --quiet
@@ -50,7 +50,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Unknown option: $1" >&2
-      echo "Usage: $0 [--target all|toolbox|ca_app|mcp_app|adk_app] [--dry-run]" >&2
+      echo "Usage: $0 [--target all|toolbox|dataplex_toolbox|ca_app|mcp_app|adk_app|kc_ca_app] [--dry-run]" >&2
       exit 1
       ;;
   esac
@@ -183,19 +183,61 @@ deploy_adk_app() {
     --quiet
 }
 
+deploy_dataplex_toolbox() {
+  echo "==> Deploying Dataplex Knowledge Catalog MCP Toolbox (--prebuilt=dataplex) to Cloud Run..."
+  run_cmd gcloud run deploy btc-dataplex-mcp-toolbox \
+    --project="${PROJECT_ID}" \
+    --region="${REGION}" \
+    --image="${TOOLBOX_IMAGE}" \
+    --args="--prebuilt=dataplex,--address=0.0.0.0,--port=8080" \
+    --port=8080 \
+    --memory=1Gi \
+    --cpu=1 \
+    --min-instances=0 \
+    --max-instances=4 \
+    --set-env-vars="DATAPLEX_PROJECT=${PROJECT_ID}" \
+    --no-allow-unauthenticated \
+    "${SA_FLAGS[@]}" \
+    --quiet
+}
+
+deploy_kc_ca_app() {
+  local image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/btc-kc-ca-app:latest"
+  echo "==> Building & deploying App v4 (CA API + Knowledge Catalog + Looker)..."
+  build_app_image "kc_ca_app/Dockerfile" "${image}"
+  run_cmd gcloud run deploy btc-kc-ca-app-v4 \
+    --project="${PROJECT_ID}" \
+    --region="${REGION}" \
+    --image="${image}" \
+    --port=8080 \
+    --memory=1Gi \
+    --cpu=1 \
+    --min-instances=0 \
+    --max-instances=4 \
+    --set-env-vars="GCP_PROJECT_ID=${PROJECT_ID},GCP_LOCATION=global,KC_MODE=dataplex_api,DATAPLEX_PROJECT=${PROJECT_ID},KC_GLOSSARY_ID=btc-trends-looker-glossary,LOOKER_INSTANCE_URI=${LOOKER_BASE_URL},LOOKER_ENABLE_DEV_MODE=false" \
+    --set-secrets="LOOKER_CLIENT_ID=${LOOKER_CLIENT_ID_SECRET},LOOKER_CLIENT_SECRET=${LOOKER_CLIENT_SECRET_SECRET}" \
+    "${AUTH_FLAG}" \
+    "${SA_FLAGS[@]}" \
+    --quiet
+}
+
 case "${TARGET}" in
-  toolbox) deploy_toolbox ;;
-  ca_app)  deploy_ca_app ;;
-  mcp_app) deploy_mcp_app ;;
-  adk_app) deploy_adk_app ;;
+  toolbox)          deploy_toolbox ;;
+  dataplex_toolbox) deploy_dataplex_toolbox ;;
+  ca_app)           deploy_ca_app ;;
+  mcp_app)          deploy_mcp_app ;;
+  adk_app)          deploy_adk_app ;;
+  kc_ca_app)        deploy_kc_ca_app ;;
   all)
     deploy_toolbox
+    deploy_dataplex_toolbox
     deploy_ca_app
     deploy_mcp_app
     deploy_adk_app
+    deploy_kc_ca_app
     ;;
   *)
-    echo "Invalid --target '${TARGET}'. Choose all|toolbox|ca_app|mcp_app|adk_app." >&2
+    echo "Invalid --target '${TARGET}'. Choose all|toolbox|dataplex_toolbox|ca_app|mcp_app|adk_app|kc_ca_app." >&2
     exit 1
     ;;
 esac

@@ -2,7 +2,7 @@
 
 > **Demo Disclaimer:** This is a **demo project** using **publicly available datasets and data** exclusively from Google BigQuery Public Datasets (`bigquery-public-data.crypto_bitcoin` and `bigquery-public-data.google_trends`). It contains no private, confidential, or customer data and is intended for demonstration and educational purposes only.
 
-An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, full-bleed **Looker Data App**, and **3 progressive Conversational Analytics applications** (Managed CA API, Direct Looker MCP Toolbox, and Multi-Agent Google ADK + Looker MCP) benchmarked side-by-side on the same 10-question golden query suite — all grounded strictly on **two live, publicly available Google BigQuery Public Datasets**:
+An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, full-bleed **Looker Data App**, and **4 progressive Conversational Analytics applications** (Managed CA API, Direct Looker MCP Toolbox, Multi-Agent Google ADK + Looker MCP, and Managed CA API + Knowledge Catalog + Looker) benchmarked side-by-side on the same 10-question golden query suite — all grounded strictly on **two live, publicly available Google BigQuery Public Datasets**:
 
 1. **`bigquery-public-data.crypto_bitcoin`** (`blocks`, `transactions`, and nested `ARRAY<RECORD>` `inputs`, `outputs`, `addresses`)
 2. **`bigquery-public-data.google_trends`** (`international_top_terms`, `international_top_rising_terms`, `top_terms`, `top_rising_terms`)
@@ -28,7 +28,8 @@ An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, ful
     ├── ca_app/                                       # App v1: Managed Conversational Analytics API (geminidataanalytics)
     ├── mcp_app/                                      # App v2: Direct Gemini + Official Looker MCP Toolbox
     ├── adk_app/                                      # App v3: Multi-Agent Google ADK + Looker MCP + Gap Advisor
-    ├── eval/                                         # 10-question progressive golden dataset & 3-way eval runner
+    ├── kc_ca_app/                                    # App v4: Managed CA API + Knowledge Catalog (Dataplex) + Looker
+    ├── eval/                                         # 10-question progressive golden dataset & 4-way eval runner
     └── deploy/                                       # Cloud Run deploy script, Cloud Build & local docker-compose
 ```
 
@@ -36,23 +37,24 @@ An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, ful
 
 ## Conversational Analytics Benchmark (`benchmark/`)
 
-All Conversational Analytics implementations, shared YAML governance rules, golden query dataset, evaluation harness, and deployment configs live under [`benchmark/`](benchmark/README.md). All three applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`benchmark/eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
+All Conversational Analytics implementations, shared YAML governance rules, golden query dataset, evaluation harness, and deployment configs live under [`benchmark/`](benchmark/README.md). All four applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`benchmark/eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
 
 | Version | Directory | Stack | Governance & Highlights |
 | :--- | :--- | :--- | :--- |
 | **App v1** | [`benchmark/ca_app/`](benchmark/ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat, Vega-Lite charts, inline Looker context or persistent `DataAgent`, Dev Mode toggle |
 | **App v2** | [`benchmark/mcp_app/`](benchmark/mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | Full MCP tool-call transparency (`get_dimensions`, `get_measures`, `query`, `query_url`), clickable Looker `/x/<slug>` links |
 | **App v3** | [`benchmark/adk_app/`](benchmark/adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | Orchestrates 3 specialists: `looker_query_specialist` (read-only Looker MCP), `governed_stats_analyst` (Python Pearson/lag stats on Looker series only), and `lookml_gap_advisor` (Tier-4 LookML Promotion Blueprints) |
+| **App v4** | [`benchmark/kc_ca_app/`](benchmark/kc_ca_app/README.md) | **Knowledge Catalog (Dataplex)** (`SearchEntries` + `LookupContext` + Business Glossary) + **Managed CA API** + Looker + Streamlit | Hydrates `geminidataanalytics.GlossaryTerm` and `LookupContext` YAML (via Dataplex v1 API or MCP `--prebuilt=dataplex`) before executing strictly via Looker; measures `kc_latency_ms` vs. `ca_latency_ms` |
 
 ### Run the Full Stack Locally or Deploy to Cloud Run
-- **Local 4-service stack** (Looker MCP Toolbox + v1 + v2 + v3):
+- **Local 6-service stack** (Looker & Dataplex MCP Toolboxes + v1 + v2 + v3 + v4):
   ```bash
   docker compose -f benchmark/deploy/docker-compose.yml up --build
   ```
-- **3-way benchmark evaluation (`Q01`–`Q10`):**
+- **4-way benchmark evaluation (`Q01`–`Q10`):**
   ```bash
-  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk --dry-run
-  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk,kc_ca --dry-run
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk,kc_ca
   ```
 - **Cloud Run deployment** (preview first with `--dry-run`):
   ```bash
