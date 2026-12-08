@@ -35,3 +35,9 @@ looker_query_specialist   governed_stats_      lookml_gap_advisor
    ```bash
    cd benchmark && uvicorn adk_app.server:app --host 0.0.0.0 --port 8080
    ```
+
+## Known Limitations (Multi-Agent Google ADK + Looker MCP)
+- **Multi-agent latency & uncached prefix tax:** Each sub-agent transfer (`btc_trends_orchestrator` -> specialist) swaps system instructions and tool declarations, making ADK the slowest architecture in our live run (**18.95 s P50 / 23.18 s avg**, `47.2 s` cold start on `Q01`) unless `context_cache_config` and Explore schema caching are enabled.
+- **Looker silent dimension-drop trap:** If `looker_query_specialist` guesses an invalid dimension alongside valid measures (observed on `adk:Q04` with `block_height`/`transaction_hash`), Looker silently drops the invalid dimensions and collapses rows into 1 aggregate—strict `get_dimensions`/`get_measures` verification before `query` is mandatory.
+- **Do not wrap CA API in an outer `LlmAgent` for single-source Looker chat:** Empirical testing shows an outer ADK `LlmAgent` over CA API adds +28% latency and double-LLM billing (use a zero-LLM `BaseAgent` proxy instead; note `google-adk 2.15.1` `DataAgentToolset` also omits per-request Looker credentials).
+- **Async `McpToolset` lifecycle & operational footprint:** Requires a shared persistent `asyncio` event loop across batch turns to avoid HTTP session cleanup warnings, plus operating both the ADK runtime and the MCP Toolbox server (and custom chart rendering).

@@ -82,3 +82,13 @@ python3 benchmark/eval/run_eval.py
 # Test Tier 4 gap questions with Python Code Interpreter enabled
 python3 benchmark/eval/run_eval.py --ids Q09,Q10 --enable-python --thinking-mode THINKING
 ```
+
+---
+
+## Known Limitations (Managed CA API + Looker)
+- **Max 5 Looker Explores per agent/request:** Cannot dynamically search across an entire large Looker instance inside a single agent; Explores must be explicitly curated (1–5 per agent).
+- **Single-Explore query execution:** An agent can query multiple connected Explores across a conversation, but **cannot join across Explores in one query**; `QueryData` is not supported on Looker.
+- **LookML `parameter` & verified-query constraints:** CA API cannot set LookML `parameter` filter-only fields; verified (golden) queries do not support pivots or custom fields (recommended cap: 30–50 pairs per agent).
+- **Row, payload & context caps:** Max **5,000 rows** per Looker query, **3 MB** `DataResult` truncation, **8,192 output tokens** (`MAX_TOKENS`), max **3 automatic retries**, **250 KB** API `system_instruction` (**4,800 chars** in Looker UI Standalone Agent), and **1.9 MB** total Data Agent size across stored context versions.
+- **Quota & networking:** Chat requests are capped at **30 QPM per project** and **30 QPM per user** (8 quota units per chat); private-IP Looker Core instances using **CMEK or VPC-SC** are not supported by CA API.
+- **Token observability & unit cost:** Public `:chat` streams omit client token counts (`usage_metadata`), requiring 60-second Cloud Monitoring DELTA windows; internal scaffolding consumes ~43K tokens/turn.

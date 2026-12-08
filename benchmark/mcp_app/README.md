@@ -27,3 +27,10 @@ App v2 connects **Gemini (`google-genai`)** directly to **Google's official MCP 
    cp .env.example .env
    streamlit run app.py
    ```
+
+## Known Limitations (Gemini + Looker MCP Toolbox)
+- **No 5-Explore cap, but discovery overhead grows with catalog size:** Dynamic `get_models`/`get_explores`/`get_dimensions`/`get_measures` scales beyond 5 Explores, but adds extra LLM round-trips and tokens when field catalogs are wide.
+- **Prompt & Looker-syntax sensitivity:** Without CA API's native LookML grounding and golden-query routing, Gemini can over-group rollups (`Q03`, `Q08`), hit `12` vs. `13` complete-week off-by-one filters (`Q07`), miss Looker filter escaping (`OP^_RETURN`), or return a URL-only closing reply after `query_url` (`Q05`).
+- **No built-in BI features:** Vega-Lite chart generation, golden-query matching, conversation memory, and Python analytics sandboxes must be implemented in application code.
+- **Sidecar operations & per-user row-level security:** Requires hosting and securing the MCP Toolbox server (`--prebuilt=looker`). Default API3 credentials run under a shared service identity—enable `--use-client-oauth` if per-user Looker access filters / row-level security are required.
+- **Single-Explore query execution:** Each Looker MCP `query` targets one Explore; cross-Explore comparisons require multiple tool calls and client-side synthesis.

@@ -39,12 +39,14 @@ An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, ful
 
 All Conversational Analytics implementations, shared YAML governance rules, golden query dataset, evaluation harness, and deployment configs live under [`benchmark/`](benchmark/README.md). All four applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`benchmark/eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
 
-| Version | Directory | Stack | Governance & Highlights |
+| Version | Directory | Stack | Governance, Highlights & Key Limits |
 | :--- | :--- | :--- | :--- |
-| **App v1** | [`benchmark/ca_app/`](benchmark/ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat, Vega-Lite charts, inline Looker context or persistent `DataAgent`, Dev Mode toggle |
-| **App v2** | [`benchmark/mcp_app/`](benchmark/mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | Full MCP tool-call transparency (`get_dimensions`, `get_measures`, `query`, `query_url`), clickable Looker `/x/<slug>` links |
-| **App v3** | [`benchmark/adk_app/`](benchmark/adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | Orchestrates 3 specialists: `looker_query_specialist` (read-only Looker MCP), `governed_stats_analyst` (Python Pearson/lag stats on Looker series only), and `lookml_gap_advisor` (Tier-4 LookML Promotion Blueprints) |
-| **App v4** | [`benchmark/kc_ca_app/`](benchmark/kc_ca_app/README.md) | **Knowledge Catalog (Dataplex)** (`SearchEntries` + `LookupContext` + Business Glossary) + **Managed CA API** + Looker + Streamlit | Hydrates `geminidataanalytics.GlossaryTerm` and `LookupContext` YAML (via Dataplex v1 API or MCP `--prebuilt=dataplex`) before executing strictly via Looker; measures `kc_latency_ms` vs. `ca_latency_ms` |
+| **App v1** | [`benchmark/ca_app/`](benchmark/ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat & Vega-Lite charts. **Limits:** max **5 Looker Explores/agent**, 1 Explore/query, 5,000 rows, 30 QPM chat, no LookML `parameter` fields or private-IP CMEK/VPC-SC |
+| **App v2** | [`benchmark/mcp_app/`](benchmark/mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | No 5-Explore cap; full MCP tool transparency & `/x/<slug>` links. **Limits:** higher prompt/grain sensitivity, no built-in charts/sandbox, requires MCP sidecar & per-user OAuth for RLS |
+| **App v3** | [`benchmark/adk_app/`](benchmark/adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | 3 specialists (`looker_query_specialist`, `governed_stats_analyst`, `lookml_gap_advisor`). **Limits:** multi-hop latency without `context_cache_config`, Looker silent invalid-dimension drop, ADK + MCP ops |
+| **App v4** | [`benchmark/kc_ca_app/`](benchmark/kc_ca_app/README.md) | **Knowledge Catalog (Dataplex)** (`SearchEntries` + `LookupContext` + Business Glossary) + **Managed CA API** + Looker | Hydrates `GlossaryTerm` & `LookupContext` YAML before Looker CA. **Limits:** inherits CA's 5-Explore/30 QPM caps, `AgentContextReference` not yet on Looker, `LookupContext` 10-entry/same-location cap, added Stage-1 latency |
+
+See [`benchmark/README.md`](benchmark/README.md#scenario-comparison--platform-limitations) for the full verified platform-limits matrix.
 
 ### Run the Full Stack Locally or Deploy to Cloud Run
 - **Local 6-service stack** (Looker & Dataplex MCP Toolboxes + v1 + v2 + v3 + v4):

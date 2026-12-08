@@ -74,3 +74,12 @@ python3 benchmark/eval/run_eval.py --backends kc_ca
 # Full 4-way side-by-side benchmark
 python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk,kc_ca
 ```
+
+---
+
+## Known Limitations (CA API + Knowledge Catalog + Looker)
+- **Inherits all Managed CA API + Looker limits:** Max **5 Looker Explores** per agent/request, single-Explore query execution, no LookML `parameter` filter-only fields, **5,000-row** / **3 MB** / **8,192-token** caps, **30 QPM** chat quota, and no private-IP Looker Core with CMEK/VPC-SC.
+- **No native `AgentContextReference` (`context_set_id`) on Looker yet:** In `geminidataanalytics` `v1`/`v1beta`, `AgentContextReference` is supported on BigQuery, AlloyDB, Cloud SQL, and Spanner—**not** on `LookerExploreReferences`—requiring App v4's two-stage bridge (`SearchEntries` + `LookupContext` + `BusinessGlossaryService` -> `system_instruction` + native `GlossaryTerm`s).
+- **Dataplex Knowledge Catalog API caps:** `LookupContextRequest` accepts at most **10 resources per call**, and every resource in a single call must share the **same location** (handled by location grouping in `kc_client.py`); `GlossaryTerm` fields are limited to **256 bytes** (`display_name`) and **5,000 bytes** (`description`).
+- **Added Stage-1 latency & context budget pressure:** Pre-query Knowledge Catalog RPCs add serial latency (`kc_latency_ms`) and extra prompt tokens; `KC_CONTEXT_BUDGET_CHARS` must remain bounded to stay well under CA API's 250 KB instruction / 1.9 MB agent limit.
+- **Catalog curation & governance prerequisites:** Requires `dataplex.googleapis.com`, IAM `roles/dataplex.catalogViewer` (or `catalogEditor` for `setup_knowledge_catalog.py`), and ongoing sync between LookML changes and Knowledge Catalog glossaries/entries.
