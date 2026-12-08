@@ -17,8 +17,8 @@
 #      and roles/run.invoker on `btc-looker-mcp-toolbox`.
 #
 # Usage:
-#   PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --dry-run
-#   PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --target all
+#   PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./benchmark/deploy/deploy_cloud_run.sh --dry-run
+#   PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./benchmark/deploy/deploy_cloud_run.sh --target all
 
 set -euo pipefail
 

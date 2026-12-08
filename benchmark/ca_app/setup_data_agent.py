@@ -7,7 +7,7 @@ LookerGoldenQuery seeds.
 
 Usage:
   export GCP_PROJECT_ID=mlanciau-looker-project
-  python3 ca_app/setup_data_agent.py --agent-id btc-trends-looker-agent
+  python3 benchmark/ca_app/setup_data_agent.py --agent-id btc-trends-looker-agent
 """
 
 from __future__ import annotations

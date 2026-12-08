@@ -7,7 +7,7 @@ App v2 connects **Gemini (`google-genai`)** directly to **Google's official MCP 
 
 - **Zero raw BigQuery SQL:** Only read-only Looker MCP tools (`get_models`, `get_explores`, `get_explore`, `get_dimensions`, `get_measures`, `get_filters`, `get_parameters`, `get_field_value_suggestions`, `query`, `query_sql`, `query_url`) are allowed.
 - **Full MCP Transparency:** Every live MCP tool call, JSON argument map, returned table, and clickable Looker `/x/<slug>` verification link is inspectable directly in the Streamlit UI.
-- **Graceful Tier-4 Boundary Handling:** Shares `ca_agent/system_instructions.yaml` so `Q09` and `Q10` clearly report missing LookML metrics without hallucinating USD prices or unmodeled fields.
+- **Graceful Tier-4 Boundary Handling:** Shares `benchmark/ca_agent/system_instructions.yaml` so `Q09` and `Q10` clearly report missing LookML metrics without hallucinating USD prices or unmodeled fields.
 
 ## Run Locally
 1. Start the Looker MCP Toolbox server:
@@ -21,7 +21,7 @@ App v2 connects **Gemini (`google-genai`)** directly to **Google's official MCP 
    ```
 2. Run the Streamlit app:
    ```bash
-   cd mcp_app
+   cd benchmark/mcp_app
    python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
    cp .env.example .env

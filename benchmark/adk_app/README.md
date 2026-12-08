@@ -22,16 +22,16 @@ looker_query_specialist   governed_stats_      lookml_gap_advisor
 ```
 
 ## Run Locally
-1. Start Looker MCP Toolbox (`--prebuilt=looker`, port `8081`) — see `deploy/docker-compose.yml` or `mcp_app/README.md`.
+1. Start Looker MCP Toolbox (`--prebuilt=looker`, port `8081`) — see `benchmark/deploy/docker-compose.yml` or `benchmark/mcp_app/README.md`.
 2. Launch the built-in **ADK Web UI**:
    ```bash
-   cd adk_app
+   cd benchmark/adk_app
    python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
    cp .env.example .env
    adk web .
    ```
-   Or start the Cloud Run FastAPI + Web UI server directly:
+   Or start the Cloud Run FastAPI + Web UI server directly (from `benchmark/`):
    ```bash
-   uvicorn adk_app.server:app --host 0.0.0.0 --port 8080
+   cd benchmark && uvicorn adk_app.server:app --host 0.0.0.0 --port 8080
    ```

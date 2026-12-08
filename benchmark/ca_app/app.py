@@ -1,7 +1,7 @@
 """Simple v1 Conversational Analytics chat app grounded on Looker Explores.
 
 Run locally:
-  cd ca_app && pip install -r requirements.txt
+  cd benchmark/ca_app && pip install -r requirements.txt
   cp .env.example .env  # fill in GCP_PROJECT_ID & Looker API3 credentials
   streamlit run app.py
 """

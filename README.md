@@ -23,40 +23,41 @@ An enterprise-grade LookML semantic layer, native 4-tab executive dashboard, ful
 │   └── bitcoin_onchain_trends_demo.dashboard.lookml  # Native 4-tab executive dashboard (Dashboard ID 25)
 ├── apps/
 │   └── bitcoin_intelligence_command_center/app.js    # Interactive Looker Data App source (Dashboard ID 26)
-├── ca_agent/                                         # Looker-native Standalone CA Agent YAML & /x/<slug> seeds
-├── ca_app/                                           # App v1: Managed Conversational Analytics API (geminidataanalytics)
-├── mcp_app/                                          # App v2: Direct Gemini + Official Looker MCP Toolbox
-├── adk_app/                                          # App v3: Multi-Agent Google ADK + Looker MCP + Gap Advisor
-├── deploy/                                           # Cloud Run deploy script, Cloud Build & local docker-compose
-└── eval/                                             # 10-question progressive golden dataset & 3-way eval runner
+└── benchmark/                                        # All Conversational Analytics apps, agent config, eval & deploy
+    ├── ca_agent/                                     # Looker-native Standalone CA Agent YAML & /x/<slug> seeds
+    ├── ca_app/                                       # App v1: Managed Conversational Analytics API (geminidataanalytics)
+    ├── mcp_app/                                      # App v2: Direct Gemini + Official Looker MCP Toolbox
+    ├── adk_app/                                      # App v3: Multi-Agent Google ADK + Looker MCP + Gap Advisor
+    ├── eval/                                         # 10-question progressive golden dataset & 3-way eval runner
+    └── deploy/                                       # Cloud Run deploy script, Cloud Build & local docker-compose
 ```
 
 ---
 
-## Conversational Analytics Architectures (Strict LookML Governance)
+## Conversational Analytics Benchmark (`benchmark/`)
 
-All three Conversational Analytics applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
+All Conversational Analytics implementations, shared YAML governance rules, golden query dataset, evaluation harness, and deployment configs live under [`benchmark/`](benchmark/README.md). All three applications are grounded on the same **5 LookML Explores** (`btc_trends_pulse`, `btc_transactions`, `btc_blocks`, `gtrends_international_rising`, `gtrends_us_rising`) with **zero raw BigQuery SQL fallback** and evaluated against the exact same 10-question benchmark (`benchmark/eval/golden_queries.json`, Tier 1 Simple → Tier 4 Unplanned LookML Gaps):
 
 | Version | Directory | Stack | Governance & Highlights |
 | :--- | :--- | :--- | :--- |
-| **App v1** | [`ca_app/`](ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat, Vega-Lite charts, inline Looker context or persistent `DataAgent`, Dev Mode toggle |
-| **App v2** | [`mcp_app/`](mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | Full MCP tool-call transparency (`get_dimensions`, `get_measures`, `query`, `query_url`), clickable Looker `/x/<slug>` links |
-| **App v3** | [`adk_app/`](adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | Orchestrates 3 specialists: `looker_query_specialist` (read-only Looker MCP), `governed_stats_analyst` (Python Pearson/lag stats on Looker series only), and `lookml_gap_advisor` (Tier-4 LookML Promotion Blueprints) |
+| **App v1** | [`benchmark/ca_app/`](benchmark/ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat, Vega-Lite charts, inline Looker context or persistent `DataAgent`, Dev Mode toggle |
+| **App v2** | [`benchmark/mcp_app/`](benchmark/mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | Full MCP tool-call transparency (`get_dimensions`, `get_measures`, `query`, `query_url`), clickable Looker `/x/<slug>` links |
+| **App v3** | [`benchmark/adk_app/`](benchmark/adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | Orchestrates 3 specialists: `looker_query_specialist` (read-only Looker MCP), `governed_stats_analyst` (Python Pearson/lag stats on Looker series only), and `lookml_gap_advisor` (Tier-4 LookML Promotion Blueprints) |
 
 ### Run the Full Stack Locally or Deploy to Cloud Run
 - **Local 4-service stack** (Looker MCP Toolbox + v1 + v2 + v3):
   ```bash
-  docker compose -f deploy/docker-compose.yml up --build
+  docker compose -f benchmark/deploy/docker-compose.yml up --build
   ```
 - **3-way benchmark evaluation (`Q01`–`Q10`):**
   ```bash
-  python3 eval/run_eval.py --backends ca_api,mcp,adk --dry-run
-  python3 eval/run_eval.py --backends ca_api,mcp,adk
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk --dry-run
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk
   ```
 - **Cloud Run deployment** (preview first with `--dry-run`):
   ```bash
-  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --dry-run
-  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./deploy/deploy_cloud_run.sh --target all
+  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./benchmark/deploy/deploy_cloud_run.sh --dry-run
+  PROJECT_ID=mlanciau-looker-project REGION=us-central1 ./benchmark/deploy/deploy_cloud_run.sh --target all
   ```
 
 ---

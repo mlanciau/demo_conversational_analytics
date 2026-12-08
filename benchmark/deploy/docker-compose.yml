@@ -3,7 +3,7 @@
 #   export GCP_PROJECT_ID=mlanciau-looker-project
 #   export LOOKER_CLIENT_ID=...
 #   export LOOKER_CLIENT_SECRET=...
-#   docker compose -f deploy/docker-compose.yml up --build
+#   docker compose -f benchmark/deploy/docker-compose.yml up --build
 
 services:
   looker-mcp-toolbox:

@@ -2,7 +2,7 @@
 
 > **Demo Disclaimer:** This is a **demo project** built exclusively on **publicly available datasets and data** from Google BigQuery Public Datasets (`bigquery-public-data.crypto_bitcoin` and `bigquery-public-data.google_trends`). It contains no private, confidential, or customer data and is intended for demonstration and educational purposes only.
 
-This folder pairs a lightweight **Python Conversational Analytics web app** (`ca_app/`) with a **Looker-native Standalone CA Agent config** (`ca_agent/`) and a **10-question progressive benchmark suite** (`eval/`), all grounded on the 5 LookML Explores in `demo_conversational_analytics_model`:
+This folder pairs a lightweight **Python Conversational Analytics web app** (`benchmark/ca_app/`) with a **Looker-native Standalone CA Agent config** (`benchmark/ca_agent/`) and a **10-question progressive benchmark suite** (`benchmark/eval/`), all grounded on the 5 LookML Explores in `demo_conversational_analytics_model`:
 
 1. `btc_trends_pulse` — Weekly Bitcoin throughput & congestion × global Google Trends search momentum
 2. `btc_transactions` — Partition-pruned daily transactions, sat/vB fees, whales (`>=100 BTC`), and BigQuery nested `UNNEST` UTXO flows
@@ -27,7 +27,7 @@ This folder pairs a lightweight **Python Conversational Analytics web app** (`ca
 
 ### 2. Configure & Run Locally
 ```bash
-cd ca_app
+cd benchmark/ca_app
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
@@ -35,11 +35,11 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-By default, the app uses **stateless inline context** (`ca_agent/system_instructions.yaml` + the 5 verified `LookerGoldenQuery` seeds in `ca_agent/looker_agent_payload.json`) and supports toggling **Looker Development Mode**, **Python Code Interpreter**, and one-click execution of all 10 benchmark questions (`Q01`–`Q10`) from the sidebar.
+By default, the app uses **stateless inline context** (`benchmark/ca_agent/system_instructions.yaml` + the 5 verified `LookerGoldenQuery` seeds in `benchmark/ca_agent/looker_agent_payload.json`) and supports toggling **Looker Development Mode**, **Python Code Interpreter**, and one-click execution of all 10 benchmark questions (`Q01`–`Q10`) from the sidebar.
 
 ### 3. Optional: Create a Persistent GCP DataAgent
 ```bash
-python3 ca_app/setup_data_agent.py --agent-id btc-trends-looker-agent
+python3 benchmark/ca_app/setup_data_agent.py --agent-id btc-trends-looker-agent
 ```
 Then set `CA_DATA_AGENT_ID=btc-trends-looker-agent` in `.env` (or in the Streamlit sidebar).
 
@@ -48,15 +48,15 @@ Then set `CA_DATA_AGENT_ID=btc-trends-looker-agent` in `.env` (or in the Streaml
 export LOOKER_BASE_URL="https://a368ab02-44d7-4635-97f8-238a0f549cb9.looker.app"
 export LOOKER_CLIENT_ID="..."
 export LOOKER_CLIENT_SECRET="..."
-python3 ca_agent/deploy_looker_agent.py --dry-run
-python3 ca_agent/deploy_looker_agent.py
+python3 benchmark/ca_agent/deploy_looker_agent.py --dry-run
+python3 benchmark/ca_agent/deploy_looker_agent.py
 ```
 
 ---
 
-## Progressive Golden Query Benchmark (`eval/`)
+## Progressive Golden Query Benchmark (`benchmark/eval/`)
 
-`eval/golden_queries.json` contains **10 progressive questions** spanning 4 tiers (5 seeded in the agent, 5 held out):
+`benchmark/eval/golden_queries.json` contains **10 progressive questions** spanning 4 tiers (5 seeded in the agent, 5 held out):
 
 | ID | Tier | Planned in LookML? | Target Explore | Focus |
 | :--- | :--- | :---: | :--- | :--- |
@@ -74,11 +74,11 @@ python3 ca_agent/deploy_looker_agent.py
 ### Run the Automated Evaluation Harness
 ```bash
 # Dry-run schema check (0 API calls)
-python3 eval/run_eval.py --dry-run
+python3 benchmark/eval/run_eval.py --dry-run
 
-# Run all 10 questions and write eval/last_eval_report.json
-python3 eval/run_eval.py
+# Run all 10 questions and write benchmark/eval/last_eval_report.json
+python3 benchmark/eval/run_eval.py
 
 # Test Tier 4 gap questions with Python Code Interpreter enabled
-python3 eval/run_eval.py --ids Q09,Q10 --enable-python --thinking-mode THINKING
+python3 benchmark/eval/run_eval.py --ids Q09,Q10 --enable-python --thinking-mode THINKING
 ```

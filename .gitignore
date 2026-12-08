@@ -25,6 +25,8 @@ dist/
 build/
 
 # Evaluation & local run outputs
+benchmark/eval/last_eval_report.json
+benchmark/eval/*_report.json
 eval/last_eval_report.json
 eval/*_report.json
 /tmp/

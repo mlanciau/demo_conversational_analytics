@@ -25,7 +25,7 @@
       "explore": "gtrends_us_rising"
     }
   ],
-  "instructions_file": "ca_agent/system_instructions.yaml",
+  "instructions_file": "benchmark/ca_agent/system_instructions.yaml",
   "seed_golden_queries": [
     {
       "id": "Q01",

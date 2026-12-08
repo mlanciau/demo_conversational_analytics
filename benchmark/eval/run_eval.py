@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unified 3-way evaluation runner for the 10-question Bitcoin x Google Trends benchmark.
 
-Executes eval/golden_queries.json across one or more Conversational Analytics
+Executes benchmark/eval/golden_queries.json across one or more Conversational Analytics
 architectures grounded strictly on Looker's LookML semantic layer:
   - ca_api  (App v1): Managed Google Cloud Conversational Analytics API (geminidataanalytics)
   - mcp     (App v2): Direct Gemini + Official Looker MCP Toolbox (--prebuilt=looker)
@@ -9,13 +9,13 @@ architectures grounded strictly on Looker's LookML semantic layer:
 
 Usage:
   # Validate dataset schema & preview 3-way matrix (0 API calls):
-  python3 eval/run_eval.py --backends ca_api,mcp,adk --dry-run
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk --dry-run
 
   # Run App v1 only:
-  python3 eval/run_eval.py --backends ca_api
+  python3 benchmark/eval/run_eval.py --backends ca_api
 
   # Run full 3-way side-by-side comparison on all 10 questions:
-  python3 eval/run_eval.py --backends ca_api,mcp,adk
+  python3 benchmark/eval/run_eval.py --backends ca_api,mcp,adk
 """
 
 from __future__ import annotations
