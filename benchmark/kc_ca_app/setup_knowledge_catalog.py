@@ -60,7 +60,7 @@ def sync_glossary(
   from google.cloud import dataplex_v1
   from google.protobuf import field_mask_pb2
 
-  client = dataplex_v1.BusinessGlossaryServiceClient()
+  client = dataplex_v1.BusinessGlossaryServiceClient(transport="rest")
 
   # 1. Create or reuse top-level Glossary
   try:
@@ -80,12 +80,18 @@ def sync_glossary(
     op.result(timeout=120)
     print(f"Created Glossary: {glossary_name}")
 
-  # 2. Upsert each GlossaryTerm
+  # 2. Fetch existing terms once, then upsert each GlossaryTerm
+  existing_names = {
+      t.name for t in client.list_glossary_terms(parent=glossary_name)
+  }
   created, updated = 0, 0
   for item in terms:
     term_id = item["id"]
     term_name = f"{glossary_name}/terms/{term_id}"
-    label_map = {f"tag_{i}": str(lbl).lower().replace(" ", "_") for i, lbl in enumerate(item.get("labels", []))}
+    label_map = {
+        f"tag_{i}": str(lbl).lower().replace(" ", "_")
+        for i, lbl in enumerate(item.get("labels", []))
+    }
     term_pb = dataplex_v1.GlossaryTerm(
         name=term_name,
         parent=glossary_name,
@@ -93,8 +99,7 @@ def sync_glossary(
         description=item["description"],
         labels=label_map,
     )
-    try:
-      client.get_glossary_term(name=term_name)
+    if term_name in existing_names:
       client.update_glossary_term(
           term=term_pb,
           update_mask=field_mask_pb2.FieldMask(
@@ -102,7 +107,7 @@ def sync_glossary(
           ),
       )
       updated += 1
-    except gcp_exceptions.NotFound:
+    else:
       client.create_glossary_term(
           parent=glossary_name,
           term_id=term_id,

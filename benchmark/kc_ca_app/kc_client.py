@@ -214,8 +214,8 @@ class KnowledgeCatalogRetriever:
     if self._catalog_client is None:
       from google.cloud import dataplex_v1
 
-      self._catalog_client = dataplex_v1.CatalogServiceClient()
-      self._glossary_client = dataplex_v1.BusinessGlossaryServiceClient()
+      self._catalog_client = dataplex_v1.CatalogServiceClient(transport="rest")
+      self._glossary_client = dataplex_v1.BusinessGlossaryServiceClient(transport="rest")
     return self._catalog_client, self._glossary_client
 
   def _fetch_dataplex_glossary_terms(
