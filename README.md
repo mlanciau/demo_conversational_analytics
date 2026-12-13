@@ -44,9 +44,25 @@ All Conversational Analytics implementations, shared YAML governance rules, gold
 | **App v1** | [`benchmark/ca_app/`](benchmark/ca_app/README.md) | Managed Google Cloud **Conversational Analytics API** (`geminidataanalytics` v1) + Streamlit | Turnkey managed BI chat & Vega-Lite charts. **Limits:** max **5 Looker Explores/agent**, 1 Explore/query, 5,000 rows, 30 QPM chat, no LookML `parameter` fields or private-IP CMEK/VPC-SC |
 | **App v2** | [`benchmark/mcp_app/`](benchmark/mcp_app/README.md) | Direct **Gemini (`google-genai`)** + **Official Looker MCP Toolbox** (`--prebuilt=looker`) + Streamlit | No 5-Explore cap; full MCP tool transparency & `/x/<slug>` links. **Limits:** higher prompt/grain sensitivity, no built-in charts/sandbox, requires MCP sidecar & per-user OAuth for RLS |
 | **App v3** | [`benchmark/adk_app/`](benchmark/adk_app/README.md) | **Multi-Agent Google ADK (`google-adk`)** + Looker `McpToolset` + FastAPI / ADK Web UI | 3 specialists (`looker_query_specialist`, `governed_stats_analyst`, `lookml_gap_advisor`). **Limits:** multi-hop latency without `context_cache_config`, Looker silent invalid-dimension drop, ADK + MCP ops |
-| **App v4** | [`benchmark/kc_ca_app/`](benchmark/kc_ca_app/README.md) | **Knowledge Catalog (Dataplex)** (`SearchEntries` + `LookupContext` + Business Glossary) + **Managed CA API** + Looker | Hydrates `GlossaryTerm` & `LookupContext` YAML before Looker CA. **Limits:** inherits CA's 5-Explore/30 QPM caps, `AgentContextReference` not yet on Looker, `LookupContext` 10-entry/same-location cap, added Stage-1 latency |
+| **App v4** | [`benchmark/kc_ca_app/`](benchmark/kc_ca_app/README.md) | **Knowledge Catalog (Dataplex)** (`SearchEntries` + `LookupContext` + Business Glossary) + **Managed CA API** + Looker | Hydrates `GlossaryTerm` & `LookupContext` YAML before Looker CA (REST transport). **Limits:** inherits CA's 5-Explore/30 QPM caps, `AgentContextReference` not yet on Looker, `LookupContext` 10-entry/same-location cap, gRPC 8 KB error-metadata cap (use REST), +1.94 s avg Stage-1 latency |
 
-See [`benchmark/README.md`](benchmark/README.md#scenario-comparison--platform-limitations) for the full verified platform-limits matrix.
+### Live 4-Way Benchmark Results (40 Runs, `Q01`–`Q10`)
+
+Executed live against the production LookML model using `gemini-2.5-flash` on Vertex AI (`us-central1`) — `ca_api`, `mcp`, and `adk` on **Dec 7, 2026** (commit `38f58cf`), and `kc_ca` on **Dec 9, 2026** (commit `d51bb67`). Across all 40 runs: **39/40 automated passes, 0 runtime errors, 0 Knowledge Catalog warnings, and 0 hallucinations.**
+
+| Metric | App v1 (`ca_api`) | App v2 (`mcp`) | App v3 (`adk`) | App v4 (`kc_ca`) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Automated pass rate** | 10/10 (100%) | 10/10 (100%) | 9/10 (90%) | 10/10 (100%) |
+| **Strict audited accuracy** | 10/10 exact | 6/10 (4 partial) | 7/10 (2 partial, 1 fail) | 10/10 exact |
+| **Avg LookML field recall (`Q01`–`Q08`)** | 1.000 | 0.969 | 0.875 | 1.000 |
+| **Tier 4 anti-hallucination (`Q09`–`Q10`)** | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| **Looker `/x/` audit links (`Q01`–`Q08`)** | 0/8 | 2/8 | 8/8 (100%) | 0/8 |
+| **P50 / Avg latency** | 13.90 s / 16.91 s | **11.59 s / 11.63 s** | 18.95 s / 23.18 s | 17.59 s / 17.80 s |
+| **P90 / Max latency** | 25.20 s / 33.63 s | **17.95 s / 18.95 s** | 35.86 s / 47.15 s | 21.19 s / 24.03 s |
+
+`kc_ca` added a **+1.94 s average Stage-1 Knowledge Catalog tax** (`1.70 s` warm `Q02`–`Q10`, `4.09 s` cold `Q01`) to hydrate 5 live `@looker` entries and 10 Dataplex Business Glossary terms before Looker CA (`15.85 s` avg). Note: `kc_ca` runs Dataplex clients with `transport="rest"` because detailed Dataplex errors can exceed gRPC's 8 KB error-metadata limit (commit `d51bb67`).
+
+See [`benchmark/README.md`](benchmark/README.md#live-4-way-benchmark-results-q01q10) for the full latency breakdown, live SDK fixes, and verified platform-limits matrix.
 
 ### Run the Full Stack Locally or Deploy to Cloud Run
 - **Local 6-service stack** (Looker & Dataplex MCP Toolboxes + v1 + v2 + v3 + v4):
